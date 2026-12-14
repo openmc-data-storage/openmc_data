@@ -30,8 +30,9 @@ def test_version_from_repository_root(monkeypatch):
         return "9.9.9"
 
     assert reload_without_install(monkeypatch, get_version) == "9.9.9"
-    # the directory holding pyproject.toml, not src/
-    assert (calls[0] / "pyproject.toml").is_file()
+    # two directories above src/openmc_data/__init__.py, the repository root of
+    # a source checkout, rather than src/
+    assert calls[0] == Path(openmc_data.__file__).resolve().parents[2]
 
 
 def test_version_without_git_metadata(monkeypatch):
