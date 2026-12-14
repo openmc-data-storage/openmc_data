@@ -1,6 +1,6 @@
 # This yml file will trigger a Github Actions event that builds and upload the
-# Python package to PiPy. This makes use of Twine and is triggered when a push
-# to the main branch occures. For more information see:
+# Python package to PyPI. This makes use of Twine and is triggered when a release
+# is created, or by hand. For more information see:
 # https://help.github.com/en/actions/language-and-framework-guides/using-python-with-github-actions#publishing-to-package-registries
 # and for details on the Autobump version section see:
 # https://github.com/grst/python-ci-versioneer
@@ -20,6 +20,9 @@ jobs:
 
     steps:
     - uses: actions/checkout@v5
+      with:
+        # setuptools_scm takes the version from the git tags
+        fetch-depth: 0
     - name: Set up Python
       uses: actions/setup-python@v6
       with:
@@ -29,6 +32,11 @@ jobs:
       run: |
         python -m pip install --upgrade pip
         pip install setuptools wheel build twine
+
+    - name: Run the offline tests
+      run: |
+        pip install '.[tests]'
+        python -m pytest -q -rs tests -m 'not network and not integration'
 
     - name: Build and publish
       env:
