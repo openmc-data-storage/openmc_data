@@ -1,4 +1,4 @@
-"""Offline tests for generate_jeff_chain: nothing is downloaded."""
+"""Offline tests for the JEFF fetcher of generate_chain: nothing is downloaded."""
 
 from pathlib import Path
 from unittest.mock import Mock
@@ -6,7 +6,7 @@ from unittest.mock import Mock
 import pytest
 
 from openmc_data import all_decay_release_details
-from openmc_data.depletion import generate_jeff_chain
+from openmc_data.depletion import generate_chain, generate_jeff_chain
 
 
 def record(text, mat, mf, mt):
@@ -24,11 +24,9 @@ TPID = record(" TAPE IDENTIFIER", 1, 0, 0)
 
 
 def test_release_options():
-    assert set(generate_jeff_chain.RELEASES) == {"3.3", "4.0"}
-    assert generate_jeff_chain.parse_args([]).release == "4.0"
-    assert generate_jeff_chain.parse_args(["-r", "3.3"]).release == "3.3"
+    assert {"jeff-3.3", "jeff-4.0"} <= set(generate_chain.CHOICES)
     with pytest.raises(SystemExit):
-        generate_jeff_chain.parse_args(["-r", "3.2"])
+        generate_chain.parse_args(["jeff-3.2"])
 
 
 @pytest.mark.parametrize("release", ["3.3", "4.0"])
@@ -87,11 +85,11 @@ def test_main_builds_chain_from_all_materials(monkeypatch, tmp_path, release):
     from_endf = Mock()
     monkeypatch.setattr(generate_jeff_chain, "download", download)
     monkeypatch.setattr(generate_jeff_chain, "extract", Mock(side_effect=extract))
-    monkeypatch.setattr(generate_jeff_chain.openmc.deplete.Chain, "from_endf", from_endf)
+    monkeypatch.setattr(generate_chain.openmc.deplete.Chain, "from_endf", from_endf)
     monkeypatch.setattr(generate_jeff_chain, "materials",
                         lambda paths: [p.name for p in paths])
 
-    generate_jeff_chain.main(["-r", release])
+    generate_chain.main([f"jeff-{release}"])
 
     urls = [c.kwargs["url"] for c in download.call_args_list]
     expected = [details[t]["base_url"][0] + details[t]["compressed_files"][0] + "/content"

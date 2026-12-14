@@ -66,9 +66,9 @@ parser.add_argument(
          "chain whose branching ratios come from ORIGEN rather than from TENDL. "
          "The jeff and jendl chains use only their own library. The tendl "
          "chains use decay data and neutron induced fission yields "
-         "from ENDF/B-VIII.0. There is an option to use JEFF 3.3 if you "
-         "generate your own chain file with the generate_chain command "
-         "line tool.",
+         "from ENDF/B-VIII.0. To take the decay data or fission yields from "
+         "another library, generate your own chain file with the "
+         "generate_chain command line tool.",
 )
 
 parser.set_defaults()

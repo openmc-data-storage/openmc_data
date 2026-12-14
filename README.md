@@ -179,9 +179,20 @@ against one another.
 |generate_serpent_fissq | |  |  |
 |generate_endf71_chain_casl | ENDF/B |  | None<br>SFR<br>PWR |
 
-TENDL has no decay or fission yield sublibraries, so these are borrowed from
-another library. `--decay-data-lib` and `--fission-yields-lib` each take
-`jeff-4.0` (the default) or `endf-b8.0`.
+By default the decay data and neutron induced fission yields come from the same
+library as the neutron data. `--decay-data-lib` and `--fission-yields-lib` take
+them from any other library that has them instead (endf-b7.1, endf-b8.0,
+endf-b8.1, jeff-3.3, jeff-4.0 or jendl-5.0). TENDL has no decay or fission yield
+sublibraries, so both options are needed for it.
+
+```bash
+# JENDL-5.0 neutron data with ENDF/B-VIII.1 decay data and JENDL-5.0 yields,
+# written to chain_jendl_5.0_decay-endf81.xml
+generate_chain jendl-5.0 --decay-data-lib endf-b8.1
+
+# how the hosted TENDL chains are made, written to chain_tendl_2023_endf80.xml
+generate_chain tendl-2023 --decay-data-lib endf-b8.0 --fission-yields-lib endf-b8.0
+```
 
 The generate scripts write the chain without branching ratios (None). SFR and
 PWR are added with `add_branching_ratios` and the bundled
