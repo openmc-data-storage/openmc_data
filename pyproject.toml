@@ -40,6 +40,11 @@ tests = [
     "pytest",
     "requests"
 ]
+# the exact FISPACT-II group boundaries for generate_branching_ratios
+# --fluxes-file, and the group structures OpenMC does not have
+fispact = [
+    "pypact"
+]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

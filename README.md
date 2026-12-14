@@ -333,7 +333,7 @@ generate_chain tendl-2017 --decay-data endf-b8.0 --fission-yields endf-b8.0
 # taken from the IAEA CoNDERC FNS benchmark
 generate_branching_ratios \
     --neutron-dir tendl-2017-endf/neutron \
-    --fispact-fluxes fns/Ag/2000exp_5min_fluxes \
+    --fluxes-file fns/Ag/2000exp_5min_fluxes \
     --chain chain_n-tendl-2017_decay-endf-b8.0_fy-endf-b8.0.xml \
     --decay endf-b8.0-endf/decay --decay-pattern '*.endf' \
     --jobs 20 \
