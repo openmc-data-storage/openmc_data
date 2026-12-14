@@ -171,18 +171,28 @@ loads. `openmc.data.DataLibrary` drops comments when it rewrites a file.
 
 ### Download chain files
 
-`download_chain` takes the library and release of the chain's neutron data as
-one argument, for example `download_chain tendl-2023 -b FNS`. Without `-b` it
-downloads the FNS chain, so give `-b None`, `-b SFR` or `-b PWR` for the ENDF/B
-VII.1 and VIII.0 chains, which have no FNS option.
+`download_chain` picks a chain the same way `generate_chain` makes one. It takes
+the library and release of the chain's neutron data as one argument, and
+`--decay-data` and `--fission-yields` name the libraries its decay data and
+neutron induced fission yields come from. These default to the library's own,
+and must be given for TENDL, which has neither:
 
-| Script name | Library | Argument | Branching options|
+```bash
+download_chain jeff-4.0 -b FNS
+download_chain tendl-2023 --decay-data endf-b8.0 --fission-yields endf-b8.0 -b FNS
+```
+
+Without `-b` it downloads the FNS chain, so give `-b None`, `-b SFR` or `-b PWR`
+for the ENDF/B VII.1 and VIII.0 chains, which have no FNS option. If no chain is
+hosted for the options given, the error lists the ones that are.
+
+| Library | Argument | Decay data and fission yields | Branching options|
 |-|-|-|-|
-|download_chain | ENDF/B | endf-b7.1<br>endf-b8.0 | None<br>SFR<br>PWR |
-|download_chain | ENDF/B | endf-b8.1 | None<br>SFR<br>PWR<br>FNS |
-|download_chain | JEFF | jeff-4.0 | None<br>SFR<br>PWR<br>FNS |
-|download_chain | JENDL | jendl-5.0 | None<br>SFR<br>PWR<br>FNS |
-|download_chain | TENDL | tendl-2017<br>tendl-2019<br>tendl-2023<br>tendl-2025 | None<br>SFR<br>PWR<br>FNS |
+| ENDF/B | endf-b7.1<br>endf-b8.0 | own library | None<br>SFR<br>PWR |
+| ENDF/B | endf-b8.1 | own library | None<br>SFR<br>PWR<br>FNS |
+| JEFF | jeff-4.0 | own library | None<br>SFR<br>PWR<br>FNS |
+| JENDL | jendl-5.0 | own library | None<br>SFR<br>PWR<br>FNS |
+| TENDL | tendl-2017<br>tendl-2019<br>tendl-2023<br>tendl-2025 | endf-b8.0 | None<br>SFR<br>PWR<br>FNS |
 
 Chain files are named after where each part of their data comes from,
 `chain_n-{neutron}_decay-{decay data}_fy-{fission yields}_{branching}.xml`. For
