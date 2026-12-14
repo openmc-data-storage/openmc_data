@@ -36,6 +36,8 @@ examples:
   generate_chain jeff-4.0 -d my_chain.xml
   generate_chain jendl-5.0 --decay-data endf-b8.1
   generate_chain tendl-2023 --decay-data endf-b8.0 --fission-yields endf-b8.0
+  generate_chain endf-b8.1 -b PWR
+  generate_chain tendl-2023 --decay-data endf-b8.0 --fission-yields endf-b8.0 -b fns.json
 """
 
 
@@ -70,6 +72,17 @@ def parse_args(argv=None):
         "must be given for tendl, which has none.",
     )
     parser.add_argument(
+        "-b",
+        "--branching-ratios",
+        default="None",
+        metavar="{None,SFR,PWR,FILE.json}",
+        help="Branching ratios for the production of metastable states to apply "
+        "to the chain. None leaves the reactions as they are in the evaluations, "
+        "SFR and PWR apply the bundled (n,gamma) ratios for those reactor "
+        "spectra, and a JSON file applies ratios made by "
+        "generate_branching_ratios, for example for a fusion spectrum.",
+    )
+    parser.add_argument(
         "-d",
         "--destination",
         type=Path,
@@ -77,7 +90,9 @@ def parse_args(argv=None):
         help="Filename of the chain file written. Defaults to a name that gives "
         "the source of the neutron data, decay data and fission yields, for "
         "example chain_n-tendl-2023_decay-endf-b8.0_fy-endf-b8.0.xml. Local "
-        "files given with --decay-files or --fission-yields-files are named local.",
+        "files given with --decay-files or --fission-yields-files are named "
+        "local, and the branching ratios are added as a suffix, the name of the "
+        "JSON file for one made by generate_branching_ratios.",
     )
     for option, sublibrary in [("--neutron-files", "neutron"), ("--decay-files", "decay"),
                                ("--fission-yields-files", "nfy")]:
@@ -93,6 +108,11 @@ def parse_args(argv=None):
             "into their materials",
         )
     args = parser.parse_args(argv)
+
+    if args.branching_ratios.lower() not in ("none", "sfr", "pwr") \
+            and not Path(args.branching_ratios).is_file():
+        parser.error(f"--branching-ratios {args.branching_ratios} is not None, SFR, "
+                     "PWR or a JSON file that exists")
 
     library, release = split(args.library)
     own = all_decay_release_details[library][release]
@@ -121,12 +141,30 @@ def get_files(lib, sublibrary):
     return files
 
 
+def looks_like_endf(path):
+    """Whether a file starts with ENDF records: 80 column lines ending in the
+    MAT, MF and MT numbers. Used to leave out READMEs, PDFs and the like that
+    sit alongside the evaluations in a library's directory."""
+    try:
+        with open(path, errors="replace") as fh:
+            lines = [fh.readline() for _ in range(2)]
+    except OSError:
+        return False
+    for line in lines:
+        try:
+            int(line[66:70]), int(line[70:72]), int(line[72:75])
+        except ValueError:
+            return False
+    return True
+
+
 def local_files(paths):
-    """The files given, with each directory replaced by the files in it."""
+    """The files given, with each directory replaced by the ENDF files in it."""
     files = []
     for path in paths:
         if path.is_dir():
-            files.extend(sorted(p for p in path.rglob("*") if p.is_file()))
+            files.extend(sorted(p for p in path.rglob("*")
+                                if p.is_file() and looks_like_endf(p)))
         elif path.is_file():
             files.append(path)
         else:
@@ -151,7 +189,16 @@ def default_filename(args):
         args.library,
         source(args.decay_data, args.decay_files),
         source(args.fission_yields, args.fission_yields_files),
+        branching_label(args.branching_ratios),
     )
+
+
+def branching_label(branching_ratios):
+    """The branching ratios as they appear in a chain filename: None, SFR or PWR,
+    or the name of a JSON file without its extension, e.g. fns for fns.json."""
+    if branching_ratios.lower() in ("none", "sfr", "pwr"):
+        return {"none": "None", "sfr": "SFR", "pwr": "PWR"}[branching_ratios.lower()]
+    return Path(branching_ratios).stem
 
 
 def main(argv=None):
@@ -176,6 +223,10 @@ def main(argv=None):
         neutron_files=neutron_files,
         reactions=list(openmc.deplete.chain.REACTIONS.keys()),
     )
+
+    if args.branching_ratios.lower() != "none":
+        from openmc_data.depletion.add_branching_ratios import apply_branching_ratios
+        apply_branching_ratios(chain, args.branching_ratios)
 
     destination = args.destination or default_filename(args)
     chain.export_to_xml(destination)
