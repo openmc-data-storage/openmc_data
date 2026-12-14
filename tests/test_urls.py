@@ -126,10 +126,9 @@ def test_h5_urls(url):
 
 def xml_urls():
     for library, releases in all_chain_release_details.items():
-        for release, branching_ratios in releases.items():
-            for branching_ratio in branching_ratios:
-                url = all_chain_release_details[library][release][branching_ratio]['chain']['url']
-                yield pytest.param(url, id=f"{library}-{release}-{branching_ratio}")
+        for release, chains in releases.items():
+            for chain in chains:
+                yield pytest.param(chain['url'], id=chain['filename'])
 
 
 @pytest.mark.network

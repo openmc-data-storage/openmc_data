@@ -21,8 +21,9 @@ def chain_filename(neutron, decay, fission_yields, branching_ratios="None"):
 
 
 # The chains hosted in src/openmc_data/depletion, as
-# neutron library release: (decay data and fission yield library release,
-# branching ratio options).
+# (neutron, decay data, fission yields, branching ratio options), each a
+# library release. A neutron library can have chains with decay data and
+# fission yields from more than one library.
 #
 # The endf, jeff and jendl chains use the neutron, decay and fission yield
 # sublibraries of their own library. The tendl chains use decay data and
@@ -36,29 +37,36 @@ def chain_filename(neutron, decay, fission_yields, branching_ratios="None"):
 # spectrum from the IAEA CoNDERC FNS benchmark.
 REACTOR = ("None", "SFR", "PWR")
 WITH_FNS = REACTOR + ("FNS",)
-HOSTED = {
-    "endf-b7.1": ("endf-b7.1", REACTOR),
-    "endf-b8.0": ("endf-b8.0", REACTOR),
-    "endf-b8.1": ("endf-b8.1", WITH_FNS),
-    "jeff-4.0": ("jeff-4.0", WITH_FNS),
-    "jendl-5.0": ("jendl-5.0", WITH_FNS),
-    "tendl-2017": ("endf-b8.0", WITH_FNS),
-    "tendl-2019": ("endf-b8.0", WITH_FNS),
-    "tendl-2023": ("endf-b8.0", WITH_FNS),
-    "tendl-2025": ("endf-b8.0", WITH_FNS),
-}
+HOSTED = [
+    ("endf-b7.1", "endf-b7.1", "endf-b7.1", REACTOR),
+    ("endf-b8.0", "endf-b8.0", "endf-b8.0", REACTOR),
+    ("endf-b8.1", "endf-b8.1", "endf-b8.1", WITH_FNS),
+    ("jeff-4.0", "jeff-4.0", "jeff-4.0", WITH_FNS),
+    ("jendl-5.0", "jendl-5.0", "jendl-5.0", WITH_FNS),
+    ("tendl-2017", "endf-b8.0", "endf-b8.0", WITH_FNS),
+    ("tendl-2019", "endf-b8.0", "endf-b8.0", WITH_FNS),
+    ("tendl-2023", "endf-b8.0", "endf-b8.0", WITH_FNS),
+    ("tendl-2025", "endf-b8.0", "endf-b8.0", WITH_FNS),
+]
 
 
 def _registry():
     registry = {}
-    for neutron, (sublibrary, options) in HOSTED.items():
+    for neutron, decay, fission_yields, options in HOSTED:
         library, release = neutron.split("-", 1)
-        entry = registry.setdefault(library, {}).setdefault(release, {})
+        chains = registry.setdefault(library, {}).setdefault(release, [])
         for option in options:
-            filename = chain_filename(neutron, sublibrary, sublibrary, option)
-            entry[option] = {"chain": {"url": HOSTED_URL + filename, "filename": filename}}
+            filename = chain_filename(neutron, decay, fission_yields, option)
+            chains.append({
+                "decay": decay,
+                "fission_yields": fission_yields,
+                "branching_ratios": option,
+                "filename": filename,
+                "url": HOSTED_URL + filename,
+            })
     return registry
 
 
-# {library: {release: {branching ratios: {"chain": {"url": ..., "filename": ...}}}}}
+# {library: {release: [{"decay": ..., "fission_yields": ..., "branching_ratios": ...,
+#                       "filename": ..., "url": ...}, ...]}}
 all_chain_release_details = _registry()

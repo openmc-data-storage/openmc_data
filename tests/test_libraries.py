@@ -55,15 +55,22 @@ def test_chain_filename():
 
 
 def test_hosted_chains_exist():
-    for neutron, (sublibrary, options) in HOSTED.items():
-        assert neutron in ALL and sublibrary in ALL
+    for neutron, decay, fission_yields, options in HOSTED:
+        assert {neutron, decay, fission_yields} <= set(ALL)
         for option in options:
-            assert (DEPLETION / chain_filename(neutron, sublibrary, sublibrary, option)).is_file()
+            assert (DEPLETION / chain_filename(neutron, decay, fission_yields, option)).is_file()
 
 
-def test_hosted_urls_match_filenames():
-    for releases in all_chain_release_details.values():
-        for options in releases.values():
-            for details in options.values():
-                chain = details["chain"]
+def test_hosted_chains_are_unique_and_match_filenames():
+    seen = set()
+    for library, releases in all_chain_release_details.items():
+        for release, chains in releases.items():
+            for chain in chains:
+                key = (library, release, chain["decay"], chain["fission_yields"],
+                       chain["branching_ratios"])
+                assert key not in seen
+                seen.add(key)
+                assert chain["filename"] == chain_filename(
+                    f"{library}-{release}", chain["decay"], chain["fission_yields"],
+                    chain["branching_ratios"])
                 assert chain["url"] == HOSTED_URL + chain["filename"]

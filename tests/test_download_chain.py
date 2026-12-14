@@ -6,6 +6,8 @@ import pytest
 
 from openmc_data.download import download_chain
 
+TENDL_SOURCES = ["--decay-data", "endf-b8.0", "--fission-yields", "endf-b8.0"]
+
 
 def test_choices():
     assert download_chain.CHOICES == [
@@ -15,9 +17,31 @@ def test_choices():
 
 
 @pytest.mark.parametrize(
+    "argv, message",
+    [
+        (["tendl-2023"], "tendl-2023 has no decay data of its own"),
+        (["tendl-2023", "--decay-data", "endf-b8.0"], "tendl-2023 has no fission yields of its own"),
+        (["tendl-2023", "--decay-data", "endf-b8.1", "--fission-yields", "endf-b8.1"],
+         "no tendl-2023 chain is hosted with --decay-data endf-b8.1"),
+        (["jeff-4.0", "--decay-data", "endf-b8.0"], "no jeff-4.0 chain is hosted"),
+        (["endf-b8.0"], "branching ratios FNS are not available for endf-b8.0"),
+        (["endf-b8.0", "-b", "FNS"], "branching ratios FNS are not available"),
+    ],
+)
+def test_explains_what_is_hosted(capsys, argv, message):
+    with pytest.raises(SystemExit) as exit:
+        download_chain.parse_args(argv)
+    assert exit.value.code == 2
+    err = capsys.readouterr().err
+    assert message in err
+    if "hosted" in message or "of its own" in message:
+        assert "--decay-data endf-b8.0 --fission-yields endf-b8.0" in err or "jeff-4.0" in err
+
+
+@pytest.mark.parametrize(
     "argv",
-    [[], ["tendl"], ["2023"], ["endf-viii.1"], ["endf-b8.0"], ["endf-b8.0", "-b", "FNS"],
-     ["tendl-2017", "-b", "FNS-ORIGEN"], ["-l", "tendl", "-r", "2023"]],
+    [[], ["tendl"], ["2023"], ["endf-viii.1"], ["tendl-2017", *TENDL_SOURCES, "-b", "FNS-ORIGEN"],
+     ["-l", "tendl", "-r", "2023"], ["tendl-2023", "--decay-data", "tendl-2025"]],
 )
 def test_rejects_bad_arguments(argv):
     with pytest.raises(SystemExit):
@@ -25,21 +49,30 @@ def test_rejects_bad_arguments(argv):
 
 
 @pytest.mark.parametrize(
-    "argv, url_end, filename",
+    "argv, filename",
     [
-        (["tendl-2023"], "/chain_n-tendl-2023_decay-endf-b8.0_fy-endf-b8.0_fns.xml",
-         "chain_n-tendl-2023_decay-endf-b8.0_fy-endf-b8.0_fns.xml"),
-        (["endf-b8.0", "-b", "None"], "/chain_n-endf-b8.0_decay-endf-b8.0_fy-endf-b8.0.xml",
-         "chain_n-endf-b8.0_decay-endf-b8.0_fy-endf-b8.0.xml"),
-        (["jeff-4.0", "-b", "PWR", "-f", "mine.xml"], "/chain_n-jeff-4.0_decay-jeff-4.0_fy-jeff-4.0_pwr.xml",
-         "mine.xml"),
+        (["tendl-2023", *TENDL_SOURCES], "chain_n-tendl-2023_decay-endf-b8.0_fy-endf-b8.0_fns.xml"),
+        (["tendl-2019", *TENDL_SOURCES, "-b", "PWR"], "chain_n-tendl-2019_decay-endf-b8.0_fy-endf-b8.0_pwr.xml"),
+        (["endf-b8.0", "-b", "None"], "chain_n-endf-b8.0_decay-endf-b8.0_fy-endf-b8.0.xml"),
+        (["jeff-4.0", "--decay-data", "jeff-4.0", "--fission-yields", "jeff-4.0"],
+         "chain_n-jeff-4.0_decay-jeff-4.0_fy-jeff-4.0_fns.xml"),
     ],
 )
-def test_downloads_chain(monkeypatch, argv, url_end, filename):
+def test_downloads_chain(monkeypatch, argv, filename):
     calls = []
     monkeypatch.setattr(download_chain, "download",
                         lambda url, **kwargs: calls.append((url, kwargs)))
     download_chain.main(argv)
     (url, kwargs), = calls
-    assert url.endswith(url_end)
+    assert url.endswith("/" + filename)
     assert kwargs["output_filename"] == Path(filename)
+
+
+def test_filename_option(monkeypatch):
+    calls = []
+    monkeypatch.setattr(download_chain, "download",
+                        lambda url, **kwargs: calls.append((url, kwargs)))
+    download_chain.main(["jeff-4.0", "-b", "PWR", "-f", "mine.xml"])
+    (url, kwargs), = calls
+    assert url.endswith("/chain_n-jeff-4.0_decay-jeff-4.0_fy-jeff-4.0_pwr.xml")
+    assert kwargs["output_filename"] == Path("mine.xml")
