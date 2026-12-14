@@ -4,8 +4,8 @@
 
 The library and release are given together as a single argument, for example
 endf-b8.1, jeff-4.0, jendl-5.0 or tendl-2023. The neutron, decay and fission
-product yield data all come from that library unless --decay-data-lib or
---fission-yields-lib name another one. TENDL has no decay or fission yield
+product yield data all come from that library unless --decay-data or
+--fission-yields name another one. TENDL has no decay or fission yield
 data of its own, so both of these are needed for it.
 """
 
@@ -34,8 +34,8 @@ EPILOG = """\
 examples:
   generate_chain endf-b8.1
   generate_chain jeff-4.0 -d my_chain.xml
-  generate_chain jendl-5.0 --decay-data-lib endf-b8.1
-  generate_chain tendl-2023 --decay-data-lib endf-b8.0 --fission-yields-lib endf-b8.0
+  generate_chain jendl-5.0 --decay-data endf-b8.1
+  generate_chain tendl-2023 --decay-data endf-b8.0 --fission-yields endf-b8.0
 """
 
 
@@ -54,7 +54,7 @@ def parse_args(argv=None):
         f"{', '.join(CHOICES)}",
     )
     parser.add_argument(
-        "--decay-data-lib",
+        "--decay-data",
         choices=DECAY_CHOICES,
         default=None,
         help="Library and release to take the radioactive decay data from. "
@@ -62,7 +62,7 @@ def parse_args(argv=None):
         "for tendl, which has none.",
     )
     parser.add_argument(
-        "--fission-yields-lib",
+        "--fission-yields",
         choices=NFY_CHOICES,
         default=None,
         help="Library and release to take the neutron induced fission product "
@@ -95,8 +95,8 @@ def parse_args(argv=None):
     library, release = split(args.library)
     own = all_decay_release_details[library][release]
     for sublibrary, lib, local, option in [
-        ("decay", args.decay_data_lib, args.decay, "--decay-data-lib"),
-        ("nfy", args.fission_yields_lib, args.fpy, "--fission-yields-lib"),
+        ("decay", args.decay_data, args.decay, "--decay-data"),
+        ("nfy", args.fission_yields, args.fpy, "--fission-yields"),
     ]:
         if lib and local:
             parser.error(f"give {option} or local files, not both")
@@ -124,8 +124,8 @@ def default_filename(args):
         return lib or ("local" if local else args.library)
     return chain_filename(
         args.library,
-        source(args.decay_data_lib, args.decay),
-        source(args.fission_yields_lib, args.fpy),
+        source(args.decay_data, args.decay),
+        source(args.fission_yields, args.fpy),
     )
 
 
@@ -133,8 +133,8 @@ def main(argv=None):
     args = parse_args(argv)
 
     neutron_files = args.neutron or get_files(args.library, "neutron")
-    decay_files = args.decay or get_files(args.decay_data_lib or args.library, "decay")
-    fpy_files = args.fpy or get_files(args.fission_yields_lib or args.library, "nfy")
+    decay_files = args.decay or get_files(args.decay_data or args.library, "decay")
+    fpy_files = args.fpy or get_files(args.fission_yields or args.library, "nfy")
 
     chain = openmc.deplete.Chain.from_endf(
         decay_files=decay_files,
