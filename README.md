@@ -348,8 +348,6 @@ in series.
 |-|-|
 | convert_tendl_rand | Downloads random TENDL evaluations from PSI and converts them to HDF5. Only certain nuclides are available. Writes a cross_sections_tendl.xml with the random evaluations added to the library in `OPENMC_CROSS_SECTIONS`. |
 | sample_sandy | Samples random (Gaussian) evaluations of a nuclear data file from its covariance matrix with SANDY and converts them to HDF5. Writes a cross_sections_sandy.xml with the sampled evaluations added to the standard library. |
-| make_compton | Downloads the Geant4 G4EMLOW 6.48 data and writes the Compton profiles OpenMC uses for photon transport to compton_profiles.h5 in the current directory. |
-| make_stopping_powers | Reads electron collision and radiative stopping powers for Z = 1 to 98 from NIST ESTAR and writes them to stopping_powers.h5 in the current directory, for OpenMC's thick-target bremsstrahlung approximation. |
 | generate_branching_ratios | Finds the branching ratios for the production of metastable states in the ENDF neutron files and collapses them with a multigroup neutron flux, writing a JSON file for add_branching_ratios. |
 | add_branching_ratios | Adds branching ratios to a preexisting chain file, for any reaction present in the JSON file provided. |
 | reduce_chain | Removes nuclides with half lives shorter than a given value (in seconds, `-hl`) from a chain file. |
