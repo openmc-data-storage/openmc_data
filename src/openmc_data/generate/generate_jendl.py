@@ -55,6 +55,8 @@ def parse_args(argv=None):
     parser.add_argument('--no-cleanup', dest='cleanup', action='store_false',
                         help="Do not remove download directories when data has "
                         "been processed")
+    parser.add_argument('--jobs', type=int, default=None,
+                        help='Number of NJOY processes to run at once. Defaults to the number of CPU cores; fewer use less memory')
     parser.add_argument('--temperatures', type=float,
                         default=[250.0, 293.6, 600.0, 900.0, 1200.0, 2500.0],
                         help="Temperatures in Kelvin", nargs='+')
@@ -151,7 +153,7 @@ def main(argv=None):
         # Get a list of all ENDF files
         neutron_files = endf_files_dir.glob(details['neutron']['endf_files'])
 
-        with Pool() as pool:
+        with Pool(args.jobs) as pool:
             results = []
             neutron_files = sorted(neutron_files)
             tracker = ProgressTracker(len(neutron_files), verb='Processed')
@@ -186,7 +188,7 @@ def main(argv=None):
         thermal_destination = args.destination / 'thermal'
         thermal_destination.mkdir(parents=True, exist_ok=True)
 
-        with Pool() as pool:
+        with Pool(args.jobs) as pool:
             results = []
             tracker = ProgressTracker(len(thermal_files), verb='Processed')
             for neutron, thermal, name in thermal_files:

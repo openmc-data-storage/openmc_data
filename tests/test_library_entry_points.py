@@ -93,3 +93,12 @@ def test_help_lists_libraries(capsys):
     assert exit.value.code == 0
     out = capsys.readouterr().out
     assert "tendl-2025" in out and "generate_library LIBRARY --help" in out
+
+
+@pytest.mark.parametrize("library", ["cendl", "endf", "fendl", "jendl", "tendl"])
+def test_njoy_libraries_take_temperatures_and_jobs(library):
+    module = importlib.import_module(f"openmc_data.generate.generate_{library}")
+    parse = module.parse_args if hasattr(module, "parse_args") else module.parser.parse_args
+    args = parse(["--temperatures", "293.6", "900", "--jobs", "4"])
+    assert args.temperatures == [293.6, 900.0] and args.jobs == 4
+    assert parse([]).jobs is None
