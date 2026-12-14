@@ -77,26 +77,28 @@ def parse_args(argv=None):
         help="Filename of the chain file written. Defaults to a name that gives "
         "the source of the neutron data, decay data and fission yields, for "
         "example chain_n-tendl-2023_decay-endf-b8.0_fy-endf-b8.0.xml. Local "
-        "files given with --decay or --fpy are named local.",
+        "files given with --decay-files or --fission-yields-files are named local.",
     )
-    for option, sublibrary in [("--neutron", "neutron"), ("--decay", "decay"),
-                               ("--fpy", "nfy")]:
+    for option, sublibrary in [("--neutron-files", "neutron"), ("--decay-files", "decay"),
+                               ("--fission-yields-files", "nfy")]:
         parser.add_argument(
             option,
             type=Path,
             default=[],
             nargs="+",
             metavar="PATH",
-            help=f"Local {DESCRIPTIONS[sublibrary]} ENDF files to use instead "
-            "of downloading them",
+            help=f"Local {DESCRIPTIONS[sublibrary]} ENDF files, or directories of "
+            "them, to use instead of downloading them. Files holding several "
+            "materials, such as the JEFF decay and fission yield tapes, are split "
+            "into their materials",
         )
     args = parser.parse_args(argv)
 
     library, release = split(args.library)
     own = all_decay_release_details[library][release]
     for sublibrary, lib, local, option in [
-        ("decay", args.decay_data, args.decay, "--decay-data"),
-        ("nfy", args.fission_yields, args.fpy, "--fission-yields"),
+        ("decay", args.decay_data, args.decay_files, "--decay-data"),
+        ("nfy", args.fission_yields, args.fission_yields_files, "--fission-yields"),
     ]:
         if lib and local:
             parser.error(f"give {option} or local files, not both")
@@ -119,22 +121,54 @@ def get_files(lib, sublibrary):
     return files
 
 
+def local_files(paths):
+    """The files given, with each directory replaced by the files in it."""
+    files = []
+    for path in paths:
+        if path.is_dir():
+            files.extend(sorted(p for p in path.rglob("*") if p.is_file()))
+        elif path.is_file():
+            files.append(path)
+        else:
+            raise FileNotFoundError(f"{path} does not exist")
+    if not files:
+        raise FileNotFoundError(f"No files found in {', '.join(map(str, paths))}")
+    return files
+
+
+def local_evaluations(paths):
+    """Every material in the files given, as OpenMC only reads the first
+    material of a file. Tapes holding many, such as the JEFF decay data, are
+    split, and a missing tape identifier record is added first."""
+    from openmc_data.depletion.generate_jeff_chain import materials
+    return materials(local_files(paths))
+
+
 def default_filename(args):
     def source(lib, local):
         return lib or ("local" if local else args.library)
     return chain_filename(
         args.library,
-        source(args.decay_data, args.decay),
-        source(args.fission_yields, args.fpy),
+        source(args.decay_data, args.decay_files),
+        source(args.fission_yields, args.fission_yields_files),
     )
 
 
 def main(argv=None):
     args = parse_args(argv)
 
-    neutron_files = args.neutron or get_files(args.library, "neutron")
-    decay_files = args.decay or get_files(args.decay_data or args.library, "decay")
-    fpy_files = args.fpy or get_files(args.fission_yields or args.library, "nfy")
+    if args.neutron_files:
+        neutron_files = local_files(args.neutron_files)
+    else:
+        neutron_files = get_files(args.library, "neutron")
+    if args.decay_files:
+        decay_files = local_evaluations(args.decay_files)
+    else:
+        decay_files = get_files(args.decay_data or args.library, "decay")
+    if args.fission_yields_files:
+        fpy_files = local_evaluations(args.fission_yields_files)
+    else:
+        fpy_files = get_files(args.fission_yields or args.library, "nfy")
 
     chain = openmc.deplete.Chain.from_endf(
         decay_files=decay_files,

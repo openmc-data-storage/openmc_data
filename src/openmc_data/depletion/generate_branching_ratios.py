@@ -151,7 +151,8 @@ parser.add_argument(
 )
 
 parser.set_defaults()
-args = parser.parse_args()
+# set by main, from the command line
+args = None
 
 
 def read_flux():
@@ -501,7 +502,9 @@ def process_file(path):
     return (parent, ratios_by_reaction), skipped
 
 
-def main():
+def main(argv=None):
+    global args
+    args = parser.parse_args(argv)
 
     boundaries, flux = read_flux()
     midpoints = 0.5 * (boundaries[:-1] + boundaries[1:])
@@ -536,27 +539,15 @@ def main():
             branching_ratios[reaction][parent] = ratios
 
     if args.jobs > 1:
-        # the argument parsing happens when this module is imported so the
-        # workers have to be forked rather than spawned, otherwise they reparse
-        # a command line that is not theirs
-        import multiprocessing
-        from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
+        # the workers get everything they need from init_worker, so they work
+        # whether processes are forked or spawned
+        from concurrent.futures import ProcessPoolExecutor
 
-        try:
-            context = multiprocessing.get_context("fork")
-        except ValueError:
-            context = None
-
-        if context is None:
-            init_worker(midpoints, flux, in_chain, isomers)
-            executor = ThreadPoolExecutor(max_workers=args.jobs)
-        else:
-            executor = ProcessPoolExecutor(
-                max_workers=args.jobs,
-                mp_context=context,
-                initializer=init_worker,
-                initargs=(midpoints, flux, in_chain, isomers),
-            )
+        executor = ProcessPoolExecutor(
+            max_workers=args.jobs,
+            initializer=init_worker,
+            initargs=(midpoints, flux, in_chain, isomers),
+        )
         print(f"Processing with {args.jobs} jobs", flush=True)
         # as_completed rather than map so that the progress reflects the files
         # that have actually finished. Results from map arrive in the order the

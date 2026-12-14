@@ -41,7 +41,7 @@ def test_every_library_has_a_fetcher(choice):
         ["tendl-2023", "--decay-data", "endf-b8.0"],
         ["tendl-2023", "--fission-yields", "endf-b8.0"],
         ["tendl-2023", "--decay-data", "tendl-2025", "--fission-yields", "endf-b8.0"],
-        ["jeff-4.0", "--decay-data", "endf-b8.0", "--decay", "decay.endf"],
+        ["jeff-4.0", "--decay-data", "endf-b8.0", "--decay-files", "decay.endf"],
         ["jeff-4.0", "-r", "3.3"],
     ],
 )
@@ -61,7 +61,7 @@ def test_rejects_bad_arguments(argv):
          "chain_n-tendl-2023_decay-endf-b8.0_fy-jeff-4.0.xml"),
         (["jendl-5.0", "--decay-data", "endf-b8.1"],
          "chain_n-jendl-5.0_decay-endf-b8.1_fy-jendl-5.0.xml"),
-        (["tendl-2023", "--decay", "a.endf", "--fpy", "b.endf"],
+        (["tendl-2023", "--decay-files", "a.endf", "--fission-yields-files", "b.endf"],
          "chain_n-tendl-2023_decay-local_fy-local.xml"),
     ],
 )
@@ -99,17 +99,45 @@ def test_sublibraries_come_from_chosen_library(monkeypatch, tmp_path, argv, expe
     assert kwargs["fpy_files"] == [f"{expected[2][0]}/nfy"]
 
 
-def test_local_files_are_not_downloaded(monkeypatch, tmp_path):
+def record(text, mat, mf, mt):
+    return f"{text:<66}{mat:4d}{mf:2d}{mt:3d}{0:5d}\n"
+
+
+def material(mat):
+    # a minimal material: one section that the ENDF reader keeps as text
+    return (record(" 1.000000+0", mat, 1, 999) + record("", mat, 1, 0)
+            + record("", mat, 0, 0) + record("", 0, 0, 0))
+
+
+# a tape of two materials with no tape identifier record, like the JEFF tapes
+TAPE = material(9228) + material(9437) + record("", -1, 0, 0)
+
+
+@pytest.mark.filterwarnings("ignore:MF=1, MT=999 ignored")
+def test_local_files_are_not_downloaded_and_tapes_are_split(monkeypatch, tmp_path):
     monkeypatch.chdir(tmp_path)
+    (tmp_path / "decay.txt").write_text(TAPE)
+    yields = tmp_path / "yields"
+    yields.mkdir()
+    (yields / "a.endf").write_text(TAPE)
     get_files = Mock(return_value=["neutron"])
     from_endf = Mock()
     monkeypatch.setattr(generate_chain, "get_files", get_files)
     monkeypatch.setattr(generate_chain.openmc.deplete.Chain, "from_endf", from_endf)
-    generate_chain.main(["tendl-2023", "--decay", "d.endf", "--fpy", "y.endf", "-d", "out.xml"])
+    generate_chain.main(["tendl-2023", "--decay-files", "decay.txt",
+                         "--fission-yields-files", "yields", "-d", "out.xml"])
 
     get_files.assert_called_once_with("tendl-2023", "neutron")
-    assert from_endf.call_args.kwargs["decay_files"] == [Path("d.endf")]
+    kwargs = from_endf.call_args.kwargs
+    # every material of each tape, not only the first
+    assert [ev.MAT for ev in kwargs["decay_files"]] == [9228, 9437]
+    assert [ev.MAT for ev in kwargs["fpy_files"]] == [9228, 9437]
     from_endf.return_value.export_to_xml.assert_called_once_with(Path("out.xml"))
+
+
+def test_missing_local_file_is_an_error(tmp_path):
+    with pytest.raises(FileNotFoundError):
+        generate_chain.local_files([tmp_path / "missing.endf"])
 
 
 def test_get_files_uses_library_directories(monkeypatch, tmp_path):
