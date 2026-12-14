@@ -36,14 +36,28 @@ parser.add_argument("-l", "--libdir", default=None,
                     help="Directory of endf library to sample")
 parser.add_argument("-x", "--xlib", default=None, 
                     help="cross_section.xml library to add random evaluations to. Default is OPENMC_CROSS_SECTIONS")
-parser.add_argument("-s", "--samples", default=200, 
+parser.add_argument("-s", "--samples", type=int, default=200, 
                     help="Number of samples per nuclide")
-parser.add_argument("-p", "--processes", default=1, 
+parser.add_argument("-p", "--processes", type=int, default=1, 
                     help="number of worker processes (default = 1)")
-parser.add_argument("-f", "--format_only", default=False,
+parser.add_argument("-f", "--format_only", action="store_true",
                     help="Only format previously sampled files to HDF5")
 
 args = parser.parse_args()
+
+
+def process_neutron_random(nuc, i, out_dir, in_dir, file_num):  # Need to add temperatures
+    """Process ENDF neutron sublibrary file into HDF5 and write into a
+    specified output directory."""
+
+    fileIn = in_dir / f"{nuc}-{i}"
+    fileOut = out_dir / f"{nuc}-{i}.h5"
+
+    data = openmc.data.IncidentNeutron.from_njoy(fileIn)
+    data.name = f"{nuc}-{i}"
+    data.export_to_hdf5(fileOut, "w")
+    if i % 40 == 0:
+        print(f"Nuclide {nuc} {i+1}/{file_num} finished")
 
 
 def main():
@@ -88,8 +102,7 @@ def main():
         mass_num = int(re.findall(r"(\d+)", nuc)[0])
         atomic_sym = "".join([i for i in nuc if not i.isdigit()])
         if atomic_sym not in atomic_dict.keys():
-            print(f"Entered nuclide {nuc} does not have a valid atomic symbol")
-            sys.exit()
+            sys.exit(f"Entered nuclide {nuc} does not have a valid atomic symbol")
         atomic_num = atomic_dict[atomic_sym]
 
         file_mass = f"{mass_num:03}"
@@ -98,8 +111,7 @@ def main():
         file_name = f"{prefix}{file_atomic}_{atomic_sym}_{file_mass}{suffix}"
 
         if not (libdir / "neutron" / file_name).is_file():
-            print(f"File {libdir / 'neutron' / file_name} does not exist")
-            sys.exit()
+            sys.exit(f"File {libdir / 'neutron' / file_name} does not exist")
         nuc_dict[nuc] = {
             "sym": atomic_sym,
             "mass_num": mass_num,
@@ -138,22 +150,8 @@ def main():
     # CONVERT RANDOM EVALUATIONS TO HDF5
 
 
-    def process_neutron_random(nuc, i, out_dir, in_dir, file_num):  # Need to add temperatures
-        """Process ENDF neutron sublibrary file into HDF5 and write into a
-        specified output directory."""
-
-        fileIn = in_dir / f"{nuc}-{i}"
-        fileOut = out_dir / f"{nuc}-{i}.h5"
-
-        data = openmc.data.IncidentNeutron.from_njoy(fileIn)
-        data.name = f"{nuc}-{i}"
-        data.export_to_hdf5(fileOut, "w")
-        if i % 40 == 0:
-            print(f"Nuclide {nuc} {i+1}/{file_num} finished")
-
-
     print("Beginning NJOY processing")
-    with Pool() as pool:
+    with Pool(args.processes) as pool:
         results = []
         file_num = int(args.samples)
         for nuc in nuclides:
@@ -170,8 +168,9 @@ def main():
                 r = pool.apply_async(process_neutron_random, func_args)
                 results.append(r)
 
+        # get() raises the error of any sample that failed to process
         for r in results:
-            r.wait()
+            r.get()
 
 
     # ==============================================================================

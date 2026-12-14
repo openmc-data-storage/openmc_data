@@ -70,7 +70,7 @@ jobs:
       - name: test default convert_tendl_rand
         if: inputs.script == 'convert_tendl_rand'
         run: |
-          convert_tendl_rand --nuclides O16 --cleanup
+          convert_tendl_rand --nuclides O16
 
       # download scripts
       - name: test download_library endf-b8.1
