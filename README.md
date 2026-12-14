@@ -181,7 +181,7 @@ against one another.
 
 TENDL has no decay or fission yield sublibraries, so these are borrowed from
 another library. `--decay-data-lib` and `--fission-yields-lib` each take
-`jeff-3.3` (the default) or `endf-b8.0`.
+`jeff-4.0` (the default) or `endf-b8.0`.
 
 The generate scripts write the chain without branching ratios (None). SFR and
 PWR are added with `add_branching_ratios` and the bundled

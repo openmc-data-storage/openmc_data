@@ -4,7 +4,7 @@
 Generate a depletion chain from TENDL neutron data. TENDL does not contain any
 decay or fission product yield (FPY) sublibraries, so these are borrowed from
 another library, chosen with --decay-data-lib and --fission-yields-lib. Both
-default to JEFF 3.3.
+default to JEFF 4.0.
 """
 
 import argparse
@@ -19,7 +19,7 @@ from openmc_data.depletion import generate_jeff_chain
 
 # The libraries that decay data and fission yields can be taken from, with the
 # short name used for them in the default chain filename.
-SUBLIBRARIES = {"jeff-3.3": "jeff33", "endf-b8.0": "endf80"}
+SUBLIBRARIES = {"jeff-4.0": "jeff40", "endf-b8.0": "endf80"}
 
 
 def parse_args(argv=None):
@@ -29,13 +29,13 @@ def parse_args(argv=None):
     parser.add_argument(
         "--decay-data-lib",
         choices=SUBLIBRARIES,
-        default="jeff-3.3",
+        default="jeff-4.0",
         help="Library to take the radioactive decay data from",
     )
     parser.add_argument(
         "--fission-yields-lib",
         choices=SUBLIBRARIES,
-        default="jeff-3.3",
+        default="jeff-4.0",
         help="Library to take the neutron induced fission product yields from",
     )
     parser.add_argument(
