@@ -12,7 +12,7 @@ providing command line tools that process and download nuclear data automaticall
 
 You should have already installed OpenMC, see the [docs](https://docs.openmc.org/en/stable/quickinstall.html) for installation instructions.
 
-Some scripts (mainly the generate scripts) require [NJOY](https://github.com/njoy/NJOY2016) to be installed and
+Some scripts (`generate_library`, and `generate_branching_ratios` for MF=9 data) require [NJOY](https://github.com/njoy/NJOY2016) to be installed and
 added to your path.
 NJOY can be pip installed from the unofficial wheels in the
 [shimwell/wheels](https://github.com/shimwell/wheels) repository, which puts the
@@ -35,11 +35,16 @@ pip install openmc_data
 Once installed several scripts are available in your terminal that are able to
 download and process nuclear data.
 
-The scripts accept input arguments, to find out the input arguments available
-for a particular script run the script name with ```--help``` after the name.
-For example:
+The scripts that work on a nuclear data library take the library and its release
+as one argument, joined by a hyphen, such as `endf-b8.1`, `jeff-4.0`,
+`fendl-3.2c` or `tendl-2025`. Run a script with `--help` to see the libraries it
+supports, and with a library followed by `--help` to see the options for that
+library:
 
-```convert_endf --help```
+```bash
+convert_library --help
+convert_library jeff-4.0 --help
+```
 
 ## Produce Cross Section Files
 
@@ -49,40 +54,80 @@ for neutron data; thermal scattering data keep the evaluation's own temperatures
 
 ### Download cross sections
 
-| Script name | Library | Release | Neutron temperatures (K) |
-|-|-|-|-|
-| download_endf | ENDF/B | b7.1<br>b8.0<br>b8.1 | 250, 293.6, 600, 900, 1200, 2500 |
-| download_jeff | JEFF | 3.3<br>4.0 | 250, 293.6, 600, 900, 1200, 2500 |
-| download_tendl | TENDL | 2019<br>2021  | 293.6 |
+`download_library` downloads a preprocessed HDF5 library, for example
+`download_library endf-b8.1`.
+
+| Library | Argument | Neutron temperatures (K) |
+|-|-|-|
+| ENDF/B | endf-b7.1<br>endf-b8.0<br>endf-b8.1 | 250, 293.6, 600, 900, 1200, 2500 |
+| JEFF | jeff-3.3<br>jeff-4.0 | 250, 293.6, 600, 900, 1200, 2500 |
+| TENDL | tendl-2019<br>tendl-2021 | 293.6 |
 
 ### Convert cross sections
 
-| Script name | Library | Release | Neutron temperatures (K) |
-|-|-|-|-|
-|convert_endf | ENDF/B | b7.1 (n, g, s(a,b)) | 293.6 |
-|convert_fendl | FENDL | 3.2c (n, g)<br>3.2b (n, g)<br>3.2a (n, g)<br>3.2 (n, g)<br>3.1d (n, g)<br>3.1a (n, g)<br>3.1 (n, g)<br>3.0 (n, g)<br>2.1 (n, g) | 3.2c, 3.2b, 3.2a, 3.2: 293.6<br>3.1d, 3.1a, 3.1, 3.0, 2.1: 300 |
-|convert_jeff | JEFF | 3.2 (n, s(a,b))<br>3.3 (n, s(a,b))<br>4.0 (n, s(a,b)) (default) | 3.2: 293, 300, 400, 500, 600, 700, 800, 900, 1000, 1200, 1500, 1800<br>3.3: 293, 600, 900, 1200, 1500, 1800<br>4.0: 0.1, 293, 300, 600, 900, 1200, 1500, 1800<br>(all by default; select with `-t`) |
-|convert_tendl | TENDL | 2015 (n)<br>2017 (n)<br>2019 (n)<br>2021 (n) | 2015: 293.16<br>2017, 2019, 2021: 293.6 |
+`convert_library` downloads a library's ACE files and converts them to HDF5, for
+example `convert_library fendl-3.2c`.
+
+| Library | Argument | Neutron temperatures (K) |
+|-|-|-|
+| ENDF/B | endf-b7.1 (n, g, s(a,b)) | 293.6 |
+| FENDL | fendl-3.2c (n, g)<br>fendl-3.2b (n, g)<br>fendl-3.2a (n, g)<br>fendl-3.2 (n, g)<br>fendl-3.1d (n, g)<br>fendl-3.1a (n, g)<br>fendl-3.1 (n, g)<br>fendl-3.0 (n, g)<br>fendl-2.1 (n, g) | 3.2c, 3.2b, 3.2a, 3.2: 293.6<br>3.1d, 3.1a, 3.1, 3.0, 2.1: 300 |
+| JEFF | jeff-3.2 (n, s(a,b))<br>jeff-3.3 (n, s(a,b))<br>jeff-4.0 (n, s(a,b)) | 3.2: 293, 300, 400, 500, 600, 700, 800, 900, 1000, 1200, 1500, 1800<br>3.3: 293, 600, 900, 1200, 1500, 1800<br>4.0: 0.1, 293, 300, 600, 900, 1200, 1500, 1800<br>(all by default; select with `-t`) |
+| TENDL | tendl-2015 (n)<br>tendl-2017 (n)<br>tendl-2019 (n)<br>tendl-2021 (n) | 2015: 293.16<br>2017, 2019, 2021: 293.6 |
 
 ### Generate cross sections
 
-| Script name | Library | Release | Neutron temperatures (K) |
-|-|-|-|-|
-| generate_cendl | CENDL | 3.1 (n)<br>3.2 (n) | 293.6 |
-| generate_endf | ENDF/B | b7.1 (n, g, s(a,b))<br>b8.0 (n, g, s(a,b))<br>b8.1 (n, g, s(a,b)) | 250, 293.6, 600, 900, 1200, 2500<br>(default; change with `--temperatures`) |
-| generate_fendl | FENDL | 3.2c (n)<br>3.2b (n)<br>3.2a (n)<br>3.2 (n)<br>3.1d (n)<br>3.1a (n)<br>3.0 (n) | 293.6 |
-| generate_jendl | JENDL | 4.0 (n)<br>5.0 (n, g, s(a,b)) | 250, 293.6, 600, 900, 1200, 2500<br>(default; change with `--temperatures`) |
-| generate_jeff | JEFF | 3.3\* (n, s(a,b))<br>4.0 (n, s(a,b)) | 250, 293.6, 600, 900, 1200, 2500<br>(default; change with `--temperatures`) |
-| generate_tendl | TENDL | 2023 (n)<br>2025 (n) | 293.6 |
+`generate_library` downloads a library's ENDF files and processes them with NJOY,
+for example `generate_library tendl-2025`.
 
-\* `generate_jeff -r 3.3` substitutes TENDL-2019 evaluations for C13 and O17, because
-the JEFF 3.3 evaluations of these nuclides have defective MF=6 data. The C13 and O17
-files in the output are therefore TENDL-2019 data, not JEFF. JEFF 4.0 has no
-substitutions.
+`convert_library` starts from ACE files that the library's distributors have
+already processed, usually with NJOY, so it only translates them to HDF5 and the
+temperatures and processing choices are theirs. `generate_library` starts from
+the evaluated ENDF files and runs NJOY itself, through OpenMC's
+`IncidentNeutron.from_njoy` and `ThermalScattering.from_njoy`, so you choose the
+temperatures. For each neutron evaluation NJOY runs:
+
+| NJOY module | What it does |
+|-|-|
+| RECONR | Reconstructs pointwise cross sections from the resonance parameters, to within 0.1% |
+| BROADR | Doppler broadens the cross sections to each temperature in `--temperatures` |
+| HEATR | Calculates the heating (KERMA) and damage energy, twice: with photons depositing their energy locally and with photons carrying it away |
+| GASPR | Adds the hydrogen and helium gas production cross sections |
+| PURR | Makes the probability tables for the unresolved resonance range |
+| ACER | Writes an ACE file at each temperature, which OpenMC reads and writes to HDF5 |
+
+On top of what an ACE file holds, the generated HDF5 files also contain:
+- the 0 K elastic scattering cross section from RECONR, which OpenMC uses for
+  resonance elastic scattering;
+- the fission energy release data (MF=1, MT=458) from the ENDF file;
+- both heating numbers, so OpenMC can tally heating with or without local photon
+  deposition.
+
+For thermal scattering, THERMR calculates the S(a,b) tables from the ENDF thermal
+scattering sublibrary at the evaluation's own temperatures, and ACER writes them
+out. Photon data are read from the ENDF photoatomic and atomic relaxation files
+by OpenMC directly, without NJOY, in both `convert_library` and
+`generate_library`. Running NJOY takes far longer than converting, from minutes
+to hours depending on the library, the number of temperatures and the number of
+CPU cores.
+
+| Library | Argument | Neutron temperatures (K) |
+|-|-|-|
+| CENDL | cendl-3.1 (n)<br>cendl-3.2 (n) | 293.6 |
+| ENDF/B | endf-b7.1 (n, g, s(a,b))<br>endf-b8.0 (n, g, s(a,b))<br>endf-b8.1 (n, g, s(a,b)) | 250, 293.6, 600, 900, 1200, 2500<br>(default; change with `--temperatures`) |
+| FENDL | fendl-3.2c (n)<br>fendl-3.2b (n)<br>fendl-3.2a (n)<br>fendl-3.2 (n)<br>fendl-3.1d (n)<br>fendl-3.1a (n)<br>fendl-3.0 (n) | 293.6 |
+| JENDL | jendl-4.0 (n)<br>jendl-5.0 (n, g, s(a,b)) | 250, 293.6, 600, 900, 1200, 2500<br>(default; change with `--temperatures`) |
+| JEFF | jeff-3.3\* (n, s(a,b))<br>jeff-4.0 (n, s(a,b)) | 250, 293.6, 600, 900, 1200, 2500<br>(default; change with `--temperatures`) |
+| TENDL | tendl-2023 (n)<br>tendl-2025 (n) | 293.6 |
+
+\* `generate_library jeff-3.3` substitutes TENDL-2019 evaluations for C13 and O17,
+because the JEFF 3.3 evaluations of these nuclides have defective MF=6 data. The
+C13 and O17 files in the output are therefore TENDL-2019 data, not JEFF. JEFF 4.0
+has no substitutions.
 
 ### Combine libraries
 
-The generate and convert scripts never mix libraries, so photon data for a
+`generate_library` and `convert_library` never mix libraries, so photon data for a
 neutron-only library (JEFF, TENDL) come from a separate run. `combine_libraries`
 then merges the `cross_sections.xml` files. Libraries are listed in order of
 preference: everything from the first is used, and a later library only adds
@@ -92,8 +137,8 @@ otherwise its neutron and thermal entries would also fill gaps in the first.
 JEFF-4.0 neutron and thermal scattering data with ENDF/B-VIII.1 photon data:
 
 ```bash
-generate_jeff -r 4.0                     # writes jeff-4.0-hdf5/
-generate_endf -r b8.1 -p photon          # writes endf-b8.1-hdf5/ (photon only)
+generate_library jeff-4.0                  # writes jeff-4.0-hdf5/
+generate_library endf-b8.1 -p photon       # writes endf-b8.1-hdf5/ (photon only)
 combine_libraries \
     -l jeff-4.0-hdf5/cross_sections.xml endf-b8.1-hdf5/cross_sections.xml \
     -o jeff-4.0-endf-b8.1-photon.xml
@@ -102,8 +147,8 @@ combine_libraries \
 TENDL-2025 neutron data with ENDF/B-VIII.1 photon data:
 
 ```bash
-generate_tendl -r 2025                   # writes tendl-2025-hdf5/
-generate_endf -r b8.1 -p photon          # writes endf-b8.1-hdf5/ (photon only)
+generate_library tendl-2025                # writes tendl-2025-hdf5/
+generate_library endf-b8.1 -p photon       # writes endf-b8.1-hdf5/ (photon only)
 combine_libraries \
     -l tendl-2025-hdf5/cross_sections.xml endf-b8.1-hdf5/cross_sections.xml \
     -o tendl-2025-endf-b8.1-photon.xml
@@ -115,7 +160,8 @@ The combined XML records, as a comment, how many entries of each type came from
 which library. Point OpenMC at it with `openmc.config['cross_sections']` or
 `OPENMC_CROSS_SECTIONS`.
 
-Each `cross_sections.xml` written by the generate, convert and combine scripts starts with an XML comment
+Each `cross_sections.xml` written by `generate_library`, `convert_library` and
+`combine_libraries` starts with an XML comment
 that records the data source, the number of entries of each type, the
 openmc_data version and script, and any evaluations taken from another library.
 OpenMC ignores XML comments, so the comment does not change how the library

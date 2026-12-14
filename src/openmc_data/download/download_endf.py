@@ -61,10 +61,10 @@ parser.add_argument(
     help="Do not remove download directories when data has " "been processed",
 )
 parser.set_defaults(download=True, extract=True, cleanup=False)
-args = parser.parse_args()
 
 
-def main():
+def main(argv=None):
+    args = parser.parse_args(argv)
 
     library_name = 'endf'
     details = all_h5_release_details[library_name][args.release]["neutron-photon"]

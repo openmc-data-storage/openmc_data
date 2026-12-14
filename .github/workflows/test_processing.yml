@@ -8,13 +8,13 @@ on:
         required: true
         type: choice
         options:
-          - convert_fendl
-          - convert_jeff
-          - convert_endf
-          - convert_tendl
+          - convert_library fendl-3.2c
+          - convert_library jeff-4.0
+          - convert_library endf-b7.1
+          - convert_library tendl-2021
           - convert_tendl_rand
-          - download_endf
-          - download_tendl
+          - download_library endf-b8.1
+          - download_library tendl
           - download_chain
           - add_branching_ratios
           - reduce_chain
@@ -48,25 +48,25 @@ jobs:
           cd ..
           pip install .
 
-      - name: test default convert_fendl
-        if: inputs.script == 'convert_fendl'
+      - name: test convert_library fendl-3.2c
+        if: inputs.script == 'convert_library fendl-3.2c'
         run: |
-          convert_fendl --cleanup
+          convert_library fendl-3.2c --cleanup
 
       # Limit neutron processing to one temperature to bound disk use.
-      - name: test convert_jeff
-        if: inputs.script == 'convert_jeff'
-        run: convert_jeff -t 293 --cleanup
+      - name: test convert_library jeff-4.0
+        if: inputs.script == 'convert_library jeff-4.0'
+        run: convert_library jeff-4.0 -t 293 --cleanup
 
-      - name: test default convert_endf
-        if: inputs.script == 'convert_endf'
+      - name: test convert_library endf-b7.1
+        if: inputs.script == 'convert_library endf-b7.1'
         run: |
-          convert_endf --cleanup
+          convert_library endf-b7.1 --cleanup
 
-      - name: test default convert_tendl
-        if: inputs.script == 'convert_tendl'
+      - name: test convert_library tendl-2021
+        if: inputs.script == 'convert_library tendl-2021'
         run: |
-          convert_tendl --cleanup
+          convert_library tendl-2021 --cleanup
 
       - name: test default convert_tendl_rand
         if: inputs.script == 'convert_tendl_rand'
@@ -74,16 +74,16 @@ jobs:
           convert_tendl_rand --nuclides O16 --cleanup
 
       # download scripts
-      - name: test default download_endf
-        if: inputs.script == 'download_endf'
+      - name: test download_library endf-b8.1
+        if: inputs.script == 'download_library endf-b8.1'
         run: |
-          download_endf
+          download_library endf-b8.1
 
-      - name: test default download_tendl
-        if: inputs.script == 'download_tendl'
+      - name: test download_library tendl
+        if: inputs.script == 'download_library tendl'
         run: |
-          download_tendl -r 2019
-          download_tendl -r 2021
+          download_library tendl-2019
+          download_library tendl-2021
 
       - name: test default download_chain
         if: inputs.script == 'download_chain'
