@@ -100,4 +100,5 @@ def test_main_builds_chain_from_all_materials(monkeypatch, tmp_path, release):
     assert kwargs["neutron_files"] == [neutron_file]
     assert kwargs["decay_files"] == details["decay"]["compressed_files"]
     assert kwargs["fpy_files"] == details["nfy"]["compressed_files"]
-    from_endf.return_value.export_to_xml.assert_called_once_with(f"chain_jeff_{release}.xml")
+    from_endf.return_value.export_to_xml.assert_called_once_with(
+        f"chain_n-jeff-{release}_decay-jeff-{release}_fy-jeff-{release}.xml")

@@ -135,14 +135,24 @@ loads. `openmc.data.DataLibrary` drops comments when it rewrites a file.
 
 ### Download chain files
 
-| Script name | Library | Release | Branching options|
+`download_chain` takes the library and release of the chain's neutron data as
+one argument, for example `download_chain tendl-2023 -b FNS`.
+
+| Script name | Library | Argument | Branching options|
 |-|-|-|-|
-|download_chain | ENDF/B | VII.1<br>VIII.0 | None<br>SFR<br>PWR |
-|download_chain | ENDF/B | VIII.1 | None<br>SFR<br>PWR<br>FNS |
-|download_chain | JEFF | 4.0 | None<br>SFR<br>PWR<br>FNS |
-|download_chain | JENDL | 5.0 | None<br>SFR<br>PWR<br>FNS |
-|download_chain | TENDL | 2017<br>2019 | None<br>SFR<br>PWR<br>FNS<br>FNS-ORIGEN |
-|download_chain | TENDL | 2023<br>2025 | None<br>SFR<br>PWR<br>FNS |
+|download_chain | ENDF/B | endf-b7.1<br>endf-b8.0 | None<br>SFR<br>PWR |
+|download_chain | ENDF/B | endf-b8.1 | None<br>SFR<br>PWR<br>FNS |
+|download_chain | JEFF | jeff-4.0 | None<br>SFR<br>PWR<br>FNS |
+|download_chain | JENDL | jendl-5.0 | None<br>SFR<br>PWR<br>FNS |
+|download_chain | TENDL | tendl-2017<br>tendl-2019 | None<br>SFR<br>PWR<br>FNS<br>FNS-ORIGEN |
+|download_chain | TENDL | tendl-2023<br>tendl-2025 | None<br>SFR<br>PWR<br>FNS |
+
+Chain files are named after where each part of their data comes from,
+`chain_n-{neutron}_decay-{decay data}_fy-{fission yields}_{branching}.xml`. For
+example `chain_n-tendl-2023_decay-endf-b8.0_fy-endf-b8.0_fns.xml` is TENDL-2023
+neutron data with ENDF/B-VIII.0 decay data and neutron induced fission yields,
+and FNS branching ratios. Chains without branching ratios have no suffix.
+`download_chain` and `generate_chain` both name their files this way.
 
 The JEFF-4.0 and JENDL-5.0 chains are made with `generate_chain jeff-4.0` and
 `generate_chain jendl-5.0` and take their neutron, decay and fission yield data from
@@ -187,10 +197,11 @@ sublibraries, so both options are needed for it.
 
 ```bash
 # JENDL-5.0 neutron data with ENDF/B-VIII.1 decay data and JENDL-5.0 yields,
-# written to chain_jendl_5.0_decay-endf81.xml
+# written to chain_n-jendl-5.0_decay-endf-b8.1_fy-jendl-5.0.xml
 generate_chain jendl-5.0 --decay-data-lib endf-b8.1
 
-# how the hosted TENDL chains are made, written to chain_tendl_2023_endf80.xml
+# how the hosted TENDL chains are made, written to
+# chain_n-tendl-2023_decay-endf-b8.0_fy-endf-b8.0.xml
 generate_chain tendl-2023 --decay-data-lib endf-b8.0 --fission-yields-lib endf-b8.0
 ```
 
@@ -261,16 +272,16 @@ generate_chain tendl-2017 --decay-data-lib endf-b8.0 --fission-yields-lib endf-b
 generate_branching_ratios \
     --neutron-dir tendl-2017-endf/neutron \
     --fispact-fluxes fns/Ag/2000exp_5min_fluxes \
-    --chain chain_tendl_2017_endf80.xml \
+    --chain chain_n-tendl-2017_decay-endf-b8.0_fy-endf-b8.0.xml \
     --decay endf-b8.0-endf/decay --decay-pattern '*.endf' \
     --jobs 20 \
     -o branching_ratios_tendl_2017_fns.json
 
 # adds the branching ratios to the chain file
 add_branching_ratios \
-    -i chain_tendl_2017_endf80.xml \
+    -i chain_n-tendl-2017_decay-endf-b8.0_fy-endf-b8.0.xml \
     -b branching_ratios_tendl_2017_fns.json \
-    -o chain_tendl_2017_endf80_fns.xml
+    -o chain_n-tendl-2017_decay-endf-b8.0_fy-endf-b8.0_fns.xml
 ```
 
 The MF=8 section lists the excited states of each product by excitation energy

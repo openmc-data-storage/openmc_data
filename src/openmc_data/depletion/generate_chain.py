@@ -16,24 +16,13 @@ from pathlib import Path
 import openmc.deplete
 
 from openmc_data import all_decay_release_details
+from openmc_data.libraries import available, split
+from openmc_data.urls_xml import chain_filename
 
 
-LIBRARIES = ("endf", "jeff", "jendl", "tendl")
-
-
-def releases_with(sublibrary):
-    """The library-release names that hold the given sublibrary."""
-    return [
-        f"{library}-{release}"
-        for library in LIBRARIES
-        for release, details in all_decay_release_details[library].items()
-        if sublibrary in details
-    ]
-
-
-CHOICES = releases_with("neutron")
-DECAY_CHOICES = releases_with("decay")
-NFY_CHOICES = releases_with("nfy")
+CHOICES = available(all_decay_release_details, has="neutron")
+DECAY_CHOICES = available(all_decay_release_details, has="decay")
+NFY_CHOICES = available(all_decay_release_details, has="nfy")
 
 DESCRIPTIONS = {
     "neutron": "neutron",
@@ -85,10 +74,10 @@ def parse_args(argv=None):
         "--destination",
         type=Path,
         default=None,
-        help="Filename of the chain file written. Defaults to "
-        "chain_{library}_{release}.xml, with the decay data and fission yield "
-        "libraries added when they are not the library's own, for example "
-        "chain_tendl_2023_endf80.xml.",
+        help="Filename of the chain file written. Defaults to a name that gives "
+        "the source of the neutron data, decay data and fission yields, for "
+        "example chain_n-tendl-2023_decay-endf-b8.0_fy-endf-b8.0.xml. Local "
+        "files given with --decay or --fpy are named local.",
     )
     for option, sublibrary in [("--neutron", "neutron"), ("--decay", "decay"),
                                ("--fpy", "nfy")]:
@@ -103,7 +92,7 @@ def parse_args(argv=None):
         )
     args = parser.parse_args(argv)
 
-    library, release = args.library.split("-", 1)
+    library, release = split(args.library)
     own = all_decay_release_details[library][release]
     for sublibrary, lib, local, option in [
         ("decay", args.decay_data_lib, args.decay, "--decay-data-lib"),
@@ -121,7 +110,7 @@ def parse_args(argv=None):
 
 def get_files(lib, sublibrary):
     """Download and extract a sublibrary of a library-release, such as jeff-4.0."""
-    library, release = lib.split("-", 1)
+    library, release = split(lib)
     module = importlib.import_module(f"openmc_data.depletion.generate_{library}_chain")
     cwd = Path.cwd()
     files = module.get_files(release, sublibrary, cwd / f"{lib}-download", cwd / f"{lib}-endf")
@@ -130,21 +119,14 @@ def get_files(lib, sublibrary):
     return files
 
 
-def short_name(lib):
-    """Short form of a library-release for filenames, e.g. endf80 for endf-b8.0."""
-    library, release = lib.split("-", 1)
-    return library + release.lstrip("b").replace(".", "")
-
-
 def default_filename(args):
-    library, release = args.library.split("-", 1)
-    decay, nfy = args.decay_data_lib, args.fission_yields_lib
-    if decay and decay == nfy:
-        parts = [short_name(decay)]
-    else:
-        parts = [f"{prefix}-{short_name(lib)}"
-                 for prefix, lib in [("decay", decay), ("fy", nfy)] if lib]
-    return "_".join(["chain", library, release, *parts]) + ".xml"
+    def source(lib, local):
+        return lib or ("local" if local else args.library)
+    return chain_filename(
+        args.library,
+        source(args.decay_data_lib, args.decay),
+        source(args.fission_yields_lib, args.fpy),
+    )
 
 
 def main(argv=None):
