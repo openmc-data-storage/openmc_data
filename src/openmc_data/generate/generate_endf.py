@@ -46,10 +46,10 @@ parser.add_argument('--libver', choices=['earliest', 'latest'],
                     default='earliest', help="Output HDF5 versioning. Use "
                     "'earliest' for backwards compatibility or 'latest' for "
                     "performance")
-parser.add_argument('-r', '--release', choices=['vii.1', 'viii.0', 'viii.1'],
-                    default='viii.1', help="The nuclear data library release "
-                    "version. The currently supported options are vii.1, "
-                    "viii.0, viii.1")
+parser.add_argument('-r', '--release', choices=['b7.1', 'b8.0', 'b8.1'],
+                    default='b8.1', help="The nuclear data library release "
+                    "version. The currently supported options are b7.1, "
+                    "b8.0, b8.1")
 parser.add_argument('-p', '--particles', choices=['neutron', 'photon', 'wmp'],
                     nargs='+', default=['neutron', 'photon'],
                     help="Incident particles to include, wmp is not available "
@@ -75,9 +75,13 @@ def sort_key(path):
         return openmc.data.zam(path.stem)
 
 
+# The release as ENDF/B names it, for the provenance of the library
+RELEASE_NAMES = {'b7.1': 'VII.1', 'b8.0': 'VIII.0', 'b8.1': 'VIII.1'}
+
+
 def main():
 
-    library_name = 'endfb'
+    library_name = 'endf'
 
     cwd = Path.cwd()
 
@@ -93,7 +97,7 @@ def main():
     # This dictionary contains all the unique information about each release. This
     # can be extended to accommodate new releases
     release_details = {
-        'vii.1': {
+        'b7.1': {
             'neutron': {
                 'base_url': 'http://www.nndc.bnl.gov/endf-b7.1/zips/',
                 'compressed_files': ['ENDF-B-VII.1-neutrons.zip',
@@ -148,7 +152,7 @@ def main():
                 'uncompressed_file_size': 17
             }
         },
-        'viii.0': {
+        'b8.0': {
             'neutron': {
                 'base_url': 'https://www.nndc.bnl.gov/endf-b8.0/',
                 'compressed_files': ['zips/ENDF-B-VIII.0_neutrons.zip',
@@ -211,7 +215,7 @@ def main():
                 'uncompressed_file_size': 999999
             }
         },
-        'viii.1': {
+        'b8.1': {
             'neutron': {
                 'base_url': 'https://www.nndc.bnl.gov/endf-releases/releases/B-VIII.1/',
                 'compressed_files': [
@@ -504,7 +508,7 @@ def main():
 
     # Write cross_sections.xml
     library.export_to_xml(args.destination / 'cross_sections.xml')
-    add_provenance(args.destination / 'cross_sections.xml', f'ENDF/B-{args.release.upper()}')
+    add_provenance(args.destination / 'cross_sections.xml', f'ENDF/B-{RELEASE_NAMES[args.release]}')
 
 
 if __name__ == '__main__':

@@ -103,20 +103,20 @@ JEFF-4.0 neutron and thermal scattering data with ENDF/B-VIII.1 photon data:
 
 ```bash
 generate_jeff -r 4.0                     # writes jeff-4.0-hdf5/
-generate_endf -r viii.1 -p photon        # writes endfb-viii.1-hdf5/ (photon only)
+generate_endf -r b8.1 -p photon          # writes endf-b8.1-hdf5/ (photon only)
 combine_libraries \
-    -l jeff-4.0-hdf5/cross_sections.xml endfb-viii.1-hdf5/cross_sections.xml \
-    -o jeff-4.0-endfb-viii.1-photon.xml
+    -l jeff-4.0-hdf5/cross_sections.xml endf-b8.1-hdf5/cross_sections.xml \
+    -o jeff-4.0-endf-b8.1-photon.xml
 ```
 
 TENDL-2025 neutron data with ENDF/B-VIII.1 photon data:
 
 ```bash
 generate_tendl -r 2025                   # writes tendl-2025-hdf5/
-generate_endf -r viii.1 -p photon        # writes endfb-viii.1-hdf5/ (photon only)
+generate_endf -r b8.1 -p photon          # writes endf-b8.1-hdf5/ (photon only)
 combine_libraries \
-    -l tendl-2025-hdf5/cross_sections.xml endfb-viii.1-hdf5/cross_sections.xml \
-    -o tendl-2025-endfb-viii.1-photon.xml
+    -l tendl-2025-hdf5/cross_sections.xml endf-b8.1-hdf5/cross_sections.xml \
+    -o tendl-2025-endf-b8.1-photon.xml
 ```
 
 Without `-d` the combined XML is written to the current directory and points at
