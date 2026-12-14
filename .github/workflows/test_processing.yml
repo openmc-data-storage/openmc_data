@@ -88,23 +88,23 @@ jobs:
       - name: test default download_chain
         if: inputs.script == 'download_chain'
         run: |
-          download_chain -l endf -r b7.1 -b None
-          download_chain -l endf -r b8.0 -b None
-          download_chain -l endf -r b7.1 -b SFR
-          download_chain -l endf -r b8.0 -b SFR
-          download_chain -l endf -r b7.1 -b PWR
-          download_chain -l endf -r b8.0 -b PWR
-          download_chain -l endf -r b8.0 -b PWR
+          download_chain endf-b7.1 -b None
+          download_chain endf-b8.0 -b None
+          download_chain endf-b7.1 -b SFR
+          download_chain endf-b8.0 -b SFR
+          download_chain endf-b7.1 -b PWR
+          download_chain endf-b8.0 -b PWR
+          download_chain tendl-2023 -b FNS
 
       - name: test default add_branching_ratios
         if: inputs.script == 'add_branching_ratios'
         run: |
-          download_chain -l endf -r b8.0
-          add_branching_ratios -i chain-endf-b8.0.xml -o chain_endf_b8.0_sfr.xml -b sfr
-          add_branching_ratios -i chain-endf-b8.0.xml -o chain_endf_b8.0_pwr.xml -b pwr
+          download_chain endf-b8.0 -b None -f chain.xml
+          add_branching_ratios -i chain.xml -o chain_sfr.xml -b sfr
+          add_branching_ratios -i chain.xml -o chain_pwr.xml -b pwr
 
       - name: test default reduce_chain
         if: inputs.script == 'reduce_chain'
         run: |
-          download_chain -l endf -r b8.0
-          reduce_chain -i chain-endf-b8.0.xml -o chain_endf_b8.0_sfr.xml -hl 1e15
+          download_chain endf-b8.0 -b None -f chain.xml
+          reduce_chain -i chain.xml -o chain_reduced.xml -hl 1e15

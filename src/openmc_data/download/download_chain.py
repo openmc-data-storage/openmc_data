@@ -1,16 +1,20 @@
 #!/usr/bin/env python3
 
 """
-Downloads preprocessed a chain file in xml format for use with OpenMc depletion
+Downloads a preprocessed chain file in xml format for use with OpenMC depletion
 simulations.
 """
 
 import argparse
 from pathlib import Path
-from urllib.parse import urljoin
 
+from openmc_data.libraries import available, split
 from openmc_data.urls_xml import all_chain_release_details
 from openmc_data.utils import download
+
+
+CHOICES = available(all_chain_release_details)
+BRANCHING_RATIOS = ("None", "SFR", "PWR", "FNS")
 
 
 class CustomFormatter(
@@ -19,93 +23,80 @@ class CustomFormatter(
     pass
 
 
-parser = argparse.ArgumentParser(description=__doc__, formatter_class=CustomFormatter)
-parser.add_argument(
-    "-d",
-    "--destination",
-    type=Path,
-    default=None,
-    help="Directory to create new library in",
-)
-parser.add_argument(
-    "-f",
-    "--filename",
-    type=Path,
-    default=None,
-    help="Filename for the xml chain file",
-)
-parser.add_argument(
-    "-r",
-    "--release",
-    choices=["b7.1", "b8.0", "b8.1", "2017", "2019", "2023", "2025", "4.0", "5.0"],
-    default="2019",
-    help="The nuclear data library release version. The currently supported "
-         "options are b7.1, b8.0 and b8.1 for endf, 2017, 2019, 2023 and 2025 "
-         "for tendl, 4.0 for jeff and 5.0 for jendl.",
-)
-parser.add_argument(
-    "-l",
-    "--library",
-    choices=["endf", "jeff", "jendl", "tendl"],
-    default="tendl",
-    help="The nuclear data library. The currently supported options are endf, "
-         "jeff, jendl and tendl",
-)
-parser.add_argument(
-    "-b",
-    "--branching_ratios",
-    choices=["None", "SFR", "PWR", "FNS", "FNS-ORIGEN"],
-    default="FNS",
-    help="The branching ratios applied to the chain file. None, SFR (sodium "
-         "fast reactor) and PWR (pressurized water reactor) are available for "
-         "every library and release. FNS (fusion neutron source) is available "
-         "for the tendl releases, endf b8.1, jeff 4.0 and jendl 5.0, with "
-         "branching ratios for the production of metastable states collapsed "
-         "from the library's own isomeric production data with a fusion "
-         "spectrum. FNS-ORIGEN is an earlier tendl 2017 and 2019 "
-         "chain whose branching ratios come from ORIGEN rather than from TENDL. "
-         "The jeff and jendl chains use only their own library. The tendl "
-         "chains use decay data and neutron induced fission yields "
-         "from ENDF/B-VIII.0. To take the decay data or fission yields from "
-         "another library, generate your own chain file with the "
-         "generate_chain command line tool.",
-)
+def parse_args(argv=None):
+    parser = argparse.ArgumentParser(
+        prog="download_chain",
+        description=__doc__,
+        formatter_class=CustomFormatter,
+        epilog="example: download_chain tendl-2023 -b FNS",
+    )
+    parser.add_argument(
+        "library",
+        choices=CHOICES,
+        metavar="library",
+        help="The library and release of the chain's neutron data, one of "
+        f"{', '.join(CHOICES)}",
+    )
+    parser.add_argument(
+        "-b",
+        "--branching_ratios",
+        choices=BRANCHING_RATIOS,
+        default="FNS",
+        help="The branching ratios applied to the chain file. None, SFR (sodium "
+             "fast reactor) and PWR (pressurized water reactor) are available for "
+             "every library. FNS (fusion neutron source) is available "
+             "for the tendl releases, endf-b8.1, jeff-4.0 and jendl-5.0, with "
+             "branching ratios for the production of metastable states collapsed "
+             "from the library's own isomeric production data with a fusion "
+             "spectrum. The endf, jeff and jendl chains use only their own library. The tendl "
+             "chains use decay data and neutron induced fission yields "
+             "from ENDF/B-VIII.0. To take the decay data or fission yields from "
+             "another library, generate your own chain file with the "
+             "generate_chain command line tool.",
+    )
+    parser.add_argument(
+        "-d",
+        "--destination",
+        type=Path,
+        default=None,
+        help="Directory to save the chain file in",
+    )
+    parser.add_argument(
+        "-f",
+        "--filename",
+        type=Path,
+        default=None,
+        help="Filename for the xml chain file. Defaults to a name that gives the "
+             "source of its data and its branching ratios, for example "
+             "chain_n-tendl-2023_decay-endf-b8.0_fy-endf-b8.0_fns.xml",
+    )
+    args = parser.parse_args(argv)
 
-parser.set_defaults()
-args = parser.parse_args()
-
-
-def main():
-
-    releases = all_chain_release_details[args.library]
-    if args.release not in releases:
-        raise ValueError(
-            f"release {args.release} is not available for the {args.library} "
-            f"library, options are {sorted(releases.keys())}"
+    library, release = split(args.library)
+    options = all_chain_release_details[library][release]
+    if args.branching_ratios not in options:
+        parser.error(
+            f"branching ratios {args.branching_ratios} are not available for "
+            f"{args.library}, options are {', '.join(options)}"
         )
-    branching_ratios = releases[args.release]
-    if args.branching_ratios not in branching_ratios:
-        raise ValueError(
-            f"branching_ratios {args.branching_ratios} is not available for "
-            f"{args.library} {args.release}, options are "
-            f"{sorted(branching_ratios.keys())}"
-        )
+    return args
 
-    details = branching_ratios[args.branching_ratios]["chain"]
 
-    if args.filename is None:
-        # the branching ratios are included in the filename so that chain files
-        # with different branching ratios don't overwrite each other
-        name_parts = ["chain", args.library, args.release]
-        if args.branching_ratios != "None":
-            name_parts.append(args.branching_ratios.lower())
-        args.filename = Path("-".join(name_parts) + ".xml")
-        print(f'Using default filename {args.filename}')
+def main(argv=None):
+    args = parse_args(argv)
+
+    library, release = split(args.library)
+    details = all_chain_release_details[library][release][args.branching_ratios]["chain"]
+
+    filename = args.filename
+    if filename is None:
+        filename = Path(details["filename"])
+        print(f"Using default filename {filename}")
 
     download(
         details["url"],
         output_path=args.destination,
-        output_filename=args.filename,
+        output_filename=filename,
     )
 
 

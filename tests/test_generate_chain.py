@@ -53,14 +53,16 @@ def test_rejects_bad_arguments(argv):
 @pytest.mark.parametrize(
     "argv, filename",
     [
-        (["endf-b8.1"], "chain_endf_b8.1.xml"),
-        (["jeff-4.0"], "chain_jeff_4.0.xml"),
+        (["endf-b8.1"], "chain_n-endf-b8.1_decay-endf-b8.1_fy-endf-b8.1.xml"),
+        (["jeff-4.0"], "chain_n-jeff-4.0_decay-jeff-4.0_fy-jeff-4.0.xml"),
         (["tendl-2023", "--decay-data-lib", "endf-b8.0", "--fission-yields-lib", "endf-b8.0"],
-         "chain_tendl_2023_endf80.xml"),
+         "chain_n-tendl-2023_decay-endf-b8.0_fy-endf-b8.0.xml"),
         (["tendl-2023", "--decay-data-lib", "endf-b8.0", "--fission-yields-lib", "jeff-4.0"],
-         "chain_tendl_2023_decay-endf80_fy-jeff40.xml"),
-        (["jendl-5.0", "--decay-data-lib", "endf-b8.1"], "chain_jendl_5.0_decay-endf81.xml"),
-        (["tendl-2023", "--decay", "a.endf", "--fpy", "b.endf"], "chain_tendl_2023.xml"),
+         "chain_n-tendl-2023_decay-endf-b8.0_fy-jeff-4.0.xml"),
+        (["jendl-5.0", "--decay-data-lib", "endf-b8.1"],
+         "chain_n-jendl-5.0_decay-endf-b8.1_fy-jendl-5.0.xml"),
+        (["tendl-2023", "--decay", "a.endf", "--fpy", "b.endf"],
+         "chain_n-tendl-2023_decay-local_fy-local.xml"),
     ],
 )
 def test_default_filename(argv, filename):
