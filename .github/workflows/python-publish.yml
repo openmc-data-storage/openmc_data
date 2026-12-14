@@ -15,6 +15,9 @@ on:
 
 jobs:
   deploy:
+    # releases tagged chains-* only hold depletion chain files for
+    # download_chain, they are not package releases
+    if: ${{ !startsWith(github.event.release.tag_name, 'chains-') }}
 
     runs-on: ubuntu-latest
 
