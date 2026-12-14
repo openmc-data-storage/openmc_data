@@ -12,7 +12,7 @@ LIBRARIES = {
     "cendl": ("openmc_data.generate.generate_cendl", ("3.1", "3.2"), True),
     "endf": ("openmc_data.generate.generate_endf", ("b7.1", "b8.0", "b8.1"), True),
     "fendl": ("openmc_data.generate.generate_fendl",
-              ("3.2c", "3.2b", "3.2a", "3.2", "3.1d", "3.1a", "3.0"), True),
+              ("3.2c", "3.2b", "3.2a", "3.2", "3.1d", "3.1", "3.0"), True),
     "jeff": ("openmc_data.generate.generate_jeff", ("3.3", "4.0"), True),
     "jendl": ("openmc_data.generate.generate_jendl", ("4.0", "5.0"), True),
     "tendl": ("openmc_data.generate.generate_tendl", ("2023", "2025"), True),

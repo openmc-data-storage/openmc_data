@@ -209,8 +209,10 @@ all_release_details = {
                 }
             },
         },
-        # NOTE 3.1a appears to have has the website removed, url appears to still work
-        "3.1a": {
+        # FENDL-3.1 was released in 2015 and corrected as 3.1a and 3.1b, all on
+        # the FENDL-3.1 page. 3.1a is not listed as a release of its own, so its
+        # corrected files are used for 3.1.
+        "3.1": {
             "neutron": {
                 "ace": {
                     "base_url": "https://nds.iaea.org/fendl31/data/neutron/",
@@ -234,33 +236,6 @@ all_release_details = {
                     "endf_files": "endf/*.txt",
                     "compressed_file_size": 0.004,
                     "uncompressed_file_size": 0.012,
-                }
-            },
-        },
-        "3.1": {
-            "neutron": {
-                "ace": {
-                    "base_url": "https://nds.iaea.org/fendl31/data/neutron/",
-                    "compressed_files": ["fendl31a-neutron-ace.zip"],
-                    "ace_files": "*[0-9]",
-                    "compressed_file_size": 0,
-                    "uncompressed_file_size": 0,
-                },
-                "endf": {
-                    "base_url": "https://nds.iaea.org/fendl31/data/neutron/",
-                    "compressed_files": ["fendl30-neutron-endf.zip"],
-                    "endf_files": "*.txt",
-                    "compressed_file_size": 0,
-                    "uncompressed_file_size": 0,
-                }
-            },
-            "photon": {
-                "endf":{
-                    "base_url": "https://nds.iaea.org/fendl31/data/atom/",
-                    "compressed_files": ["fendl30-atom-endf.zip"],
-                    "endf_files": "endf/*.txt",
-                    "compressed_file_size": 0,
-                    "uncompressed_file_size": 0,
                 }
             },
         },
