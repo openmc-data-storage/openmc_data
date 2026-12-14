@@ -70,7 +70,6 @@ jobs:
       - name: Test depletion scripts exist
         run: |
           add_branching_ratios --help
-          generate_endf71_chain_casl --help
           generate_chain --help
           generate_serpent_fissq --help
           reduce_chain --help

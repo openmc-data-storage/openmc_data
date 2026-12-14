@@ -354,7 +354,6 @@ in series.
 | combine_libraries | Combines multiple cross_sections.xml files into a single cross_sections.xml, see [Combine libraries](#combine-libraries). |
 | remove_corrupt_h5 | Removes unreadable .h5 files from a library directory, for example after an interrupted generate or convert run, so that a rerun regenerates them. `--dry-run` only reports them and `--deep` also loads each neutron file with OpenMC. |
 | generate_serpent_fissq | Writes the fission Q values Serpent uses by default to a JSON file, from a directory of ENDF neutron files. |
-| generate_endf71_chain_casl | Downloads ENDF/B-VII.1 and writes the simplified 255 nuclide chain used in CASL-ORIGEN for the VERA depletion benchmarks. |
 
 # Testing
 

@@ -69,7 +69,6 @@ generate_library = "openmc_data.generate.generate_library:main"
 download_library = "openmc_data.download.download_library:main"
 
 generate_chain = "openmc_data.depletion.generate_chain:main"
-generate_endf71_chain_casl = "openmc_data.depletion.generate_endf71_chain_casl:main"
 generate_serpent_fissq = "openmc_data.depletion.generate_serpent_fissq:main"
 generate_branching_ratios = "openmc_data.depletion.generate_branching_ratios:main"
 
