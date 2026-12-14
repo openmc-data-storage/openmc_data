@@ -370,7 +370,6 @@ in series.
 | sample_sandy | Samples random (Gaussian) evaluations of a nuclear data file from its covariance matrix with SANDY and converts them to HDF5. Writes a cross_sections_sandy.xml with the sampled evaluations added to the standard library. |
 | generate_branching_ratios | Finds the branching ratios for the production of metastable states in the ENDF neutron files and collapses them with a multigroup neutron flux, writing a JSON file for add_branching_ratios. |
 | add_branching_ratios | Adds branching ratios to a preexisting chain file, for any reaction present in the JSON file provided. |
-| remove_corrupt_h5 | Removes unreadable .h5 files from a library directory, for example after an interrupted generate or convert run, so that a rerun regenerates them. `--dry-run` only reports them and `--deep` also loads each neutron file with OpenMC. |
 
 # Testing
 

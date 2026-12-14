@@ -175,6 +175,25 @@ def add_provenance(path, source, notes=()):
     path.write_text(text[:root] + comment + text[root:], encoding='utf-8')
 
 
+def export_hdf5(data, h5_file, libver):
+    """Write data to h5_file without ever leaving a partly written h5_file.
+
+    The data is written to a hidden .part file in the same directory and only
+    renamed to h5_file once it is complete. A run that is interrupted leaves no
+    h5_file, or a complete one, so a rerun that skips existing .h5 files never
+    keeps a broken one. The .part file of a run killed outright does not match
+    *.h5 and is overwritten when that file is processed again.
+    """
+    h5_file = Path(h5_file)
+    partial = h5_file.with_name(f'.{h5_file.name}.part')
+    try:
+        data.export_to_hdf5(partial, 'w', libver=libver)
+        partial.replace(h5_file)
+    except BaseException:
+        partial.unlink(missing_ok=True)
+        raise
+
+
 def process_neutron(path, output_dir, libver, temperatures=None):
     """Process ENDF neutron sublibrary file into HDF5 and write into a
     specified output directory."""
@@ -191,7 +210,7 @@ def process_neutron(path, output_dir, libver, temperatures=None):
         raise
     h5_file = output_dir / f'{data.name}.h5'
     print(f'Writing {h5_file} ...')
-    data.export_to_hdf5(h5_file, 'w', libver=libver)
+    export_hdf5(data, h5_file, libver)
 
 
 def process_thermal(path_neutron, path_thermal, output_dir, libver, name=None):
@@ -224,7 +243,7 @@ def process_thermal(path_neutron, path_thermal, output_dir, libver, name=None):
         data.name = name
     h5_file = output_dir / f'{data.name}.h5'
     print(f'Writing {h5_file} ...')
-    data.export_to_hdf5(h5_file, 'w', libver=libver)
+    export_hdf5(data, h5_file, libver)
 
 
 def extract(

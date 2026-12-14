@@ -74,7 +74,6 @@ generate_branching_ratios = "openmc_data.depletion.generate_branching_ratios:mai
 convert_tendl_rand = "openmc_data.other.convert_tendl_rand:main"
 add_branching_ratios = "openmc_data.depletion.add_branching_ratios:main"
 combine_libraries = "openmc_data.other.combine_libraries:main"
-remove_corrupt_h5 = "openmc_data.other.remove_corrupt_h5:main"
 sample_sandy = "openmc_data.other.sample_sandy:main"
 
 download_chain = "openmc_data.download.download_chain:main"
