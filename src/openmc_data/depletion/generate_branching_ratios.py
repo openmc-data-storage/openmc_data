@@ -56,7 +56,7 @@ parser.add_argument(
     type=Path,
     required=True,
     help="Directory of ENDF neutron files, searched recursively. This is the "
-    "neutron directory that generate_tendl_chain creates when it downloads and "
+    "neutron directory that generate_chain creates when it downloads and "
     "extracts the ENDF files",
 )
 parser.add_argument(

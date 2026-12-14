@@ -58,9 +58,10 @@ all_chain_release_details = {
         }
     },
     # The jeff and jendl chains use the neutron, decay and fission yield
-    # sublibraries of their own library, made with generate_jeff_chain and
-    # generate_jendl_chain. Their FNS branching ratios come from the isomeric
-    # production data of the same library, as do the endf b8.1 FNS ratios.
+    # sublibraries of their own library, made with generate_chain jeff-4.0
+    # and generate_chain jendl-5.0. Their FNS branching ratios come from the
+    # isomeric production data of the same library, as do the endf b8.1 FNS
+    # ratios.
     "jeff": {
         "4.0": {
             "None": {
@@ -110,7 +111,7 @@ all_chain_release_details = {
         }
     },
     # The tendl chains use decay data and neutron induced fission yields from
-    # ENDF/B-VIII.0 and are all made with generate_tendl_chain, so the releases
+    # ENDF/B-VIII.0 and are all made with generate_chain, so the releases
     # can be compared against each other.
     #
     # FNS is a fusion neutron source spectrum. These branching ratios for the

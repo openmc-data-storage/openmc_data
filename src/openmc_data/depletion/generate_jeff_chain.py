@@ -1,46 +1,22 @@
 #!/usr/bin/env python3
 
-"""Generate an OpenMC depletion chain from JEFF ENDF evaluations.
+"""Fetch JEFF evaluations for generate_chain.
 
 JEFF distributes its radioactive decay and fission product yield
 sub-libraries as single ENDF tapes holding every material. The tapes are
-split into their individual materials before the chain is built, as OpenMC
-only reads the first material of a file.
+split into their individual materials, as OpenMC only reads the first
+material of a file.
 """
 
-import argparse
-from pathlib import Path
 import shutil
 
 import openmc.data
-import openmc.deplete
 
 from openmc_data.utils import download, extract
 from openmc_data import all_decay_release_details
 
 
-LIBRARY_NAME = 'jeff'
-RELEASES = tuple(all_decay_release_details[LIBRARY_NAME])
 ARCHIVE_SUFFIXES = ('.zip', '.tar.gz', '.tgz', '.tar.bz2', '.tar.xz', '.xz')
-
-
-def parse_args(argv=None):
-    parser = argparse.ArgumentParser(
-        prog="generate_jeff_chain",
-        description="Generates a OpenMC chain file from JEFF nuclear data files",
-    )
-    parser.add_argument('-r', '--release', choices=RELEASES, default='4.0',
-                        help="The nuclear data library release version. The "
-                        f"currently supported options are {', '.join(RELEASES)}")
-    parser.add_argument(
-        "-d",
-        "--destination",
-        type=Path,
-        default=None,
-        help="filename of the chain file xml file produced. If left as None then "
-        "the filename will follow this format 'chain_jeff_{release}.xml'",
-    )
-    return parser.parse_args(argv)
 
 
 def fetch(details, download_path, extract_dir):
@@ -88,39 +64,17 @@ def materials(paths):
             for material in openmc.data.endf.get_evaluations(with_tape_id(path))]
 
 
-def main(argv=None):
-    args = parse_args(argv)
-
-    cwd = Path.cwd()
-    endf_files_dir = cwd / f'{LIBRARY_NAME}-{args.release}-endf'
-    download_path = cwd / f'{LIBRARY_NAME}-{args.release}-download'
-    release_details = all_decay_release_details[LIBRARY_NAME][args.release]
-
-    files = {}
-    for file_type, extract_dir in [('neutron', 'neutrons'), ('decay', 'decay'),
-                                   ('nfy', 'nfy')]:
-        files[file_type] = fetch(release_details[file_type], download_path,
-                                 endf_files_dir / extract_dir)
-
-    # check files exist
-    for file_type, description in [('decay', 'decay'), ('neutron', 'neutron'),
-                                   ('nfy', 'neutron fission product yield')]:
-        if not files[file_type]:
-            raise IOError(f"No {description} endf files found in {endf_files_dir}")
-
-    chain = openmc.deplete.Chain.from_endf(
-        decay_files=materials(files['decay']),
-        fpy_files=materials(files['nfy']),
-        neutron_files=files['neutron'],
-        reactions=list(openmc.deplete.chain.REACTIONS.keys())
-    )
-
-    if args.destination is None:
-        args.destination = f'chain_{LIBRARY_NAME}_{args.release}.xml'
-
-    chain.export_to_xml(args.destination)
-    print(f'Chain file written to {args.destination}')
+SUBDIRECTORIES = {"neutron": "neutrons", "decay": "decay", "nfy": "nfy"}
 
 
-if __name__ == '__main__':
-    main()
+def get_files(release, sublibrary, download_dir, endf_dir):
+    """Download one sublibrary and return its evaluations.
+
+    Neutron files are returned as paths, and the decay and fission yield
+    tapes as their individual materials.
+    """
+    details = all_decay_release_details["jeff"][release][sublibrary]
+    paths = fetch(details, download_dir, endf_dir / SUBDIRECTORIES[sublibrary])
+    if sublibrary == "neutron":
+        return paths
+    return materials(paths)

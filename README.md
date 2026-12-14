@@ -144,8 +144,8 @@ loads. `openmc.data.DataLibrary` drops comments when it rewrites a file.
 |download_chain | TENDL | 2017<br>2019 | None<br>SFR<br>PWR<br>FNS<br>FNS-ORIGEN |
 |download_chain | TENDL | 2023<br>2025 | None<br>SFR<br>PWR<br>FNS |
 
-The JEFF-4.0 and JENDL-5.0 chains are made with `generate_jeff_chain` and
-`generate_jendl_chain` and take their neutron, decay and fission yield data from
+The JEFF-4.0 and JENDL-5.0 chains are made with `generate_chain jeff-4.0` and
+`generate_chain jendl-5.0` and take their neutron, decay and fission yield data from
 their own library only, as do the ENDF/B chains. Their FNS branching ratios come
 from the isomeric production data of the same library, with the decay data of
 the same library passed to `generate_branching_ratios --decay`.
@@ -161,20 +161,38 @@ JENDL-5.0 or TENDL, so its FNS chain splits fewer channels. The JENDL-5.0 chains
 are larger because its decay sublibrary holds more, and more detailed, decay
 radiation spectra.
 
-All the TENDL chains are made with `generate_tendl_chain` using decay data and
-neutron induced fission yields from ENDF/B-VIII.0, so the releases can be
-compared against one another.
+All the TENDL chains are made with `generate_chain` using decay data and neutron
+induced fission yields from ENDF/B-VIII.0, so the releases can be compared
+against one another.
 
 ### Generate chain files
 
-| Script name | Library | Release | Branching options |
+`generate_chain` takes the library and release as one argument, for example
+`generate_chain jeff-4.0`.
+
+| Script name | Library | Argument | Branching options |
 |-|-|-|-|
-|generate_endf_chain | ENDF/B | VII.1<br>VIII.0<br>VIII.1  | None<br>SFR<br>PWR<br>FNS |
-|generate_jeff_chain | JEFF | 3.3<br>4.0 (default) | None<br>SFR<br>PWR<br>FNS |
-|generate_jendl_chain | JENDL | 5.0 | None<br>SFR<br>PWR<br>FNS |
-|generate_tendl_chain | TENDL | 2015<br>2017<br>2019<br>2021<br>2023<br>2025 | None<br>SFR<br>PWR<br>FNS |
+|generate_chain | ENDF/B | endf-b7.1<br>endf-b8.0<br>endf-b8.1 | None<br>SFR<br>PWR<br>FNS |
+|generate_chain | JEFF | jeff-3.3<br>jeff-4.0 | None<br>SFR<br>PWR<br>FNS |
+|generate_chain | JENDL | jendl-5.0 | None<br>SFR<br>PWR<br>FNS |
+|generate_chain | TENDL | tendl-2015<br>tendl-2017<br>tendl-2019<br>tendl-2021<br>tendl-2023<br>tendl-2025 | None<br>SFR<br>PWR<br>FNS |
 |generate_serpent_fissq | |  |  |
 |generate_endf71_chain_casl | ENDF/B |  | None<br>SFR<br>PWR |
+
+By default the decay data and neutron induced fission yields come from the same
+library as the neutron data. `--decay-data-lib` and `--fission-yields-lib` take
+them from any other library that has them instead (endf-b7.1, endf-b8.0,
+endf-b8.1, jeff-3.3, jeff-4.0 or jendl-5.0). TENDL has no decay or fission yield
+sublibraries, so both options are needed for it.
+
+```bash
+# JENDL-5.0 neutron data with ENDF/B-VIII.1 decay data and JENDL-5.0 yields,
+# written to chain_jendl_5.0_decay-endf81.xml
+generate_chain jendl-5.0 --decay-data-lib endf-b8.1
+
+# how the hosted TENDL chains are made, written to chain_tendl_2023_endf80.xml
+generate_chain tendl-2023 --decay-data-lib endf-b8.0 --fission-yields-lib endf-b8.0
+```
 
 The generate scripts write the chain without branching ratios (None). SFR and
 PWR are added with `add_branching_ratios` and the bundled
@@ -236,7 +254,7 @@ and `branching_ratios_sfr.json` files, so it can be applied to a chain file with
 
 ```bash
 # downloads the ENDF files and makes a chain file from them
-generate_tendl_chain -r 2017 --lib endf80
+generate_chain tendl-2017 --decay-data-lib endf-b8.0 --fission-yields-lib endf-b8.0
 
 # collapses the isomeric production data with a fusion neutron source spectrum
 # taken from the IAEA CoNDERC FNS benchmark
