@@ -35,15 +35,35 @@ pip install openmc_data
 Once installed several scripts are available in your terminal that are able to
 download and process nuclear data.
 
-The scripts that work on a nuclear data library take the library and its release
-as one argument, joined by a hyphen, such as `endf-b8.1`, `jeff-4.0`,
-`fendl-3.2c` or `tendl-2025`. Run a script with `--help` to see the libraries it
-supports, and with a library followed by `--help` to see the options for that
-library:
+The main scripts take the library and its release as one argument, joined by a
+hyphen, such as `endf-b8.1`, `jeff-4.0`, `fendl-3.2c` or `tendl-2025`.
+
+| Script | What it does |
+|-|-|
+| `download_library` | Downloads a preprocessed HDF5 cross section library |
+| `convert_library` | Converts a library's ACE files to HDF5 |
+| `generate_library` | Processes a library's ENDF files with NJOY to make HDF5 |
+| `download_chain` | Downloads a preprocessed depletion chain |
+| `generate_chain` | Makes a depletion chain from a library's ENDF files |
+
+Run a script with `--help` to see the libraries it supports and its options:
 
 ```bash
+download_library --help
 convert_library --help
-convert_library jeff-4.0 --help
+generate_library --help
+download_chain --help
+generate_chain --help
+```
+
+The cross section scripts pass every argument after the library on to the
+script for that library, so the options differ between libraries. Put `--help`
+after a library to see them:
+
+```bash
+download_library jeff-4.0 --help
+convert_library fendl-3.2c --help
+generate_library endf-b8.1 --help
 ```
 
 ## Produce Cross Section Files
@@ -351,7 +371,6 @@ in series.
 | generate_branching_ratios | Finds the branching ratios for the production of metastable states in the ENDF neutron files and collapses them with a multigroup neutron flux, writing a JSON file for add_branching_ratios. |
 | add_branching_ratios | Adds branching ratios to a preexisting chain file, for any reaction present in the JSON file provided. |
 | reduce_chain | Removes nuclides with half lives shorter than a given value (in seconds, `-hl`) from a chain file. |
-| combine_libraries | Combines multiple cross_sections.xml files into a single cross_sections.xml, see [Combine libraries](#combine-libraries). |
 | remove_corrupt_h5 | Removes unreadable .h5 files from a library directory, for example after an interrupted generate or convert run, so that a rerun regenerates them. `--dry-run` only reports them and `--deep` also loads each neutron file with OpenMC. |
 | generate_serpent_fissq | Writes the fission Q values Serpent uses by default to a JSON file, from a directory of ENDF neutron files. |
 
