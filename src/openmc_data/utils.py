@@ -297,6 +297,19 @@ def process_thermal(path_neutron, path_thermal, output_dir, libver, name=None):
     export_hdf5(data, h5_file, libver)
 
 
+def safe_extractall(archive, path):
+    """Extract a tar archive without letting it write outside path.
+
+    Uses the 'data' filter of tarfile where Python has it (3.12, and recent
+    patch releases of 3.8 to 3.11), which rejects absolute paths, paths that
+    leave the directory and links pointing outside it.
+    """
+    if hasattr(tarfile, 'data_filter'):
+        archive.extractall(path=path, filter='data')
+    else:
+        archive.extractall(path=path)
+
+
 def extract(
     compressed_files,
     extraction_dir,
@@ -334,7 +347,7 @@ def extract(
             with tarfile.open(f, 'r') as tgz:
                 if verbose:
                     print(f'Extracting {f} to {extraction_dir}')
-                tgz.extractall(path=extraction_dir)
+                safe_extractall(tgz, extraction_dir)
         elif str(f).endswith('.asc'):
             shutil.copy(f, extraction_dir)
         else:
@@ -476,33 +489,41 @@ def download(
                 print(f'Skipping {local_path}, already downloaded')
                 return local_path
 
-        # Copy file to disk in chunks
+        # Copy file to disk in chunks, into a .part file that only takes the
+        # real name once it is complete and verified, so an interrupted or
+        # failed download never leaves a file that a later run would reuse
         print(f'Downloading URL {url} to {local_path}')
+        partial = local_path.with_name(local_path.name + '.part')
         downloaded = 0
-        with open(local_path, 'wb') as fh:
-            while True:
-                chunk = response.read(_BLOCK_SIZE)
-                if not chunk:
-                    break
-                fh.write(chunk)
-                downloaded += len(chunk)
-                if file_size:
-                    status = '{:10}  [{:3.2f}%]'.format(
-                        downloaded, downloaded * 100. / file_size)
-                else:
-                    status = f'{downloaded:10} bytes'
-                print(status + '\b'*len(status), end='', flush=True)
-            print('')
+        try:
+            with open(partial, 'wb') as fh:
+                while True:
+                    chunk = response.read(_BLOCK_SIZE)
+                    if not chunk:
+                        break
+                    fh.write(chunk)
+                    downloaded += len(chunk)
+                    if file_size:
+                        status = '{:10}  [{:3.2f}%]'.format(
+                            downloaded, downloaded * 100. / file_size)
+                    else:
+                        status = f'{downloaded:10} bytes'
+                    print(status + '\b'*len(status), end='', flush=True)
+                print('')
 
-    if file_size is not None and downloaded != file_size:
-        raise OSError(f"Incomplete download of {url}: expected {file_size} bytes, received {downloaded}")
+            if file_size is not None and downloaded != file_size:
+                raise OSError(f"Incomplete download of {url}: expected {file_size} bytes, received {downloaded}")
 
-    if checksum is not None:
-        downloadsum = _file_md5(local_path)
-        if downloadsum != checksum:
-            raise OSError(_manual_download_message(
-                url, local_path, checksum,
-                f'the MD5 checksum of the downloaded file is {downloadsum}'))
+            if checksum is not None:
+                downloadsum = _file_md5(partial)
+                if downloadsum != checksum:
+                    raise OSError(_manual_download_message(
+                        url, local_path, checksum,
+                        f'the MD5 checksum of the downloaded file is {downloadsum}'))
+        except BaseException:
+            partial.unlink(missing_ok=True)
+            raise
+        partial.replace(local_path)
 
     return local_path
 

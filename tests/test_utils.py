@@ -63,3 +63,25 @@ def test_add_provenance_rejects_text_invalid_in_xml_comment(tmp_path):
     with pytest.raises(ValueError, match="XML comment"):
         openmc_data.add_provenance(xml, "JEFF-4.0", ["run with --release 4.0"])
     assert "<!--" not in xml.read_text()
+
+
+def test_extract_refuses_paths_outside_the_directory(tmp_path):
+    import io
+    import tarfile
+
+    from openmc_data.utils import extract
+
+    archive = tmp_path / "evil.tar.gz"
+    with tarfile.open(archive, "w:gz") as tar:
+        data = b"overwritten"
+        info = tarfile.TarInfo("../outside.txt")
+        info.size = len(data)
+        tar.addfile(info, io.BytesIO(data))
+    target = tmp_path / "target"
+    target.mkdir()
+    if not hasattr(tarfile, "data_filter"):
+        import pytest
+        pytest.skip("this Python has no tarfile extraction filters")
+    with __import__("pytest").raises(tarfile.FilterError):
+        extract(archive, target)
+    assert not (tmp_path / "outside.txt").exists()

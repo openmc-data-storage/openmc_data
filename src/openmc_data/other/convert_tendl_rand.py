@@ -11,6 +11,7 @@ from multiprocessing import Pool
 import openmc.data
 
 from openmc_data import download, state_download_size
+from openmc_data.utils import safe_extractall
 
 description = """
 Download random TENDL libraries from PSI and convert it to a HDF5 library for use with OpenMC. 
@@ -283,7 +284,7 @@ def main():
 
             with tarfile.open(f, "r") as tgz:
                 print(f"Extracting {f}...")
-                tgz.extractall(path=out_dir / suffix)
+                safe_extractall(tgz, out_dir / suffix)
 
         # ==============================================================================
         # Format file names

@@ -105,3 +105,39 @@ def test_checksum_mismatch_explains_manual_download(tmp_path, urlopen):
         utils.download(URL, checksum=md5(b"archive"), output_path=tmp_path)
     assert f"checksum of the downloaded file is {md5(b'corrupt')}" in str(error.value)
     assert "web browser" in str(error.value)
+
+
+class Truncated(Response):
+    """A response whose header promises more bytes than it sends."""
+
+    def __init__(self, data, promised):
+        super().__init__(data)
+        self.length = promised
+
+
+class Interrupted(Response):
+    def read(self, size=-1):
+        raise KeyboardInterrupt
+
+
+@pytest.mark.parametrize("response, error", [
+    (Truncated(b"arch", promised=7), OSError),
+    (Response(b"corrupt"), OSError),
+    (Interrupted(b"archive"), KeyboardInterrupt),
+])
+def test_failed_download_leaves_no_file(tmp_path, urlopen, response, error):
+    urlopen(response)
+    with pytest.raises(error):
+        utils.download(URL, checksum=md5(b"archive"), output_path=tmp_path)
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_truncated_download_is_not_reused_without_checksum(tmp_path, urlopen):
+    # a download cut short used to stay under the real name, and a later run
+    # that could not reach the server returned it as if it were complete
+    urlopen(Truncated(b"arch", promised=7))
+    with pytest.raises(OSError, match="Incomplete download"):
+        utils.download(URL, output_path=tmp_path)
+    urlopen(HTTPError(URL, 403, "Forbidden", None, None))
+    with pytest.raises(OSError, match="web browser"):
+        utils.download(URL, output_path=tmp_path)
