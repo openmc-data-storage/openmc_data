@@ -239,14 +239,30 @@ CoNDERC FNS spectrum, with the chain's decay data passed to
 
 | Chain | Nuclides | FNS reaction types | FNS branched channels | Size |
 |-|-|-|-|-|
+| ENDF/B-VII.1 | 3819 | 13 | 45 | 28 MB |
+| ENDF/B-VIII.0 | 3820 | 26 | 270 | 28 MB |
 | ENDF/B-VIII.1 | 3820 | 30 | 236 | 28 MB |
+| JEFF-3.3 | 3851 | 29 | 1784 | 9 MB |
 | JEFF-4.0 | 3851 | 29 | 2742 | 9 MB |
 | JENDL-5.0 | 4070 | 28 | 2328 | 66 MB |
 
-ENDF/B-VIII.1 has isomeric production data for far fewer reactions than JEFF-4.0,
-JENDL-5.0 or TENDL, so its FNS chain splits fewer channels. The JENDL-5.0 chains
-are larger because its decay sublibrary holds more, and more detailed, decay
-radiation spectra.
+The TENDL chains, with JEFF-4.0 / ENDF/B-VIII.1 decay data and fission yields:
+
+| Chain | Nuclides | FNS reaction types | FNS branched channels | Size |
+|-|-|-|-|-|
+| TENDL-2015 | 3851 / 3820 | 35 | 15192 / 15149 | 14 / 34 MB |
+| TENDL-2017 | 3851 / 3820 | 35 | 14734 / 14692 | 14 / 34 MB |
+| TENDL-2019 | 3851 / 3820 | 35 | 14784 / 14742 | 14 / 34 MB |
+| TENDL-2021 | 3851 / 3820 | 35 | 14771 / 14727 | 14 / 34 MB |
+| TENDL-2023 | 3851 / 3820 | 35 | 13568 / 13583 | 14 / 33 MB |
+| TENDL-2025 | 3851 / 3820 | 35 | 14589 / 14604 | 14 / 34 MB |
+
+The ENDF/B libraries have isomeric production data for far fewer reactions than
+JEFF, JENDL-5.0 or TENDL, so their FNS chains split fewer channels. The decay
+data sets the number of nuclides, as JEFF's covers more than ENDF/B's, and most
+of the file size, which comes from the decay radiation spectra. JEFF has fewer
+of them, so its chains and the TENDL chains with JEFF-4.0 decay data are
+smaller, while JENDL-5.0 has more, and more detailed, ones.
 
 TENDL has no decay data or fission yields of its own, so every TENDL release has
 chains with those from JEFF-4.0 and chains with those from ENDF/B-VIII.1, made
@@ -319,13 +335,13 @@ spectrum from the [IAEA CoNDERC FNS benchmark](https://nds.iaea.org/conderc/fusi
 The branching options differ in which reactions they cover, not only in the
 values. SFR and PWR apply the same bundled ratios whatever the library, while FNS
 ratios are made from each library's own data. Counts below are for the TENDL-2017
-chain.
+chain with JEFF-4.0 decay data and fission yields.
 
 | Branching option | Reactions covered | Branched channels | Ratios come from |
 |-|-|-|-|
 | None | none | 0 | |
 | SFR<br>PWR | `(n,gamma)` only | 101 | [Serpent default isomeric branching ratios](https://serpent.vtt.fi/mediawiki/index.php?title=Default_isomeric_branching_ratios) |
-| FNS | 35 reaction types | 14692 | the isomeric production data (MF=8, 9 and 10) in the chain's own neutron library, here TENDL-2017 |
+| FNS | 35 reaction types | 14734 | the isomeric production data (MF=8, 9 and 10) in the chain's own neutron library, here TENDL-2017 |
 
 The reactor options only ever split capture. For a fusion spectrum the threshold
 reactions matter most, and in the TENDL FNS chains `(n,gamma)` is only the fourth
