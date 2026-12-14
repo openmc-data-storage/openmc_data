@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Scan a directory of OpenMC HDF5 data files and remove any that are corrupt.
 
-Useful after an interrupted ``generate_*`` / ``convert_*`` run (e.g. Ctrl-C).
+Useful after an interrupted ``generate_library`` / ``convert_library`` run (e.g. Ctrl-C).
 Those scripts resume by skipping ENDF/ACE files whose output ``.h5`` already
 exists, checking only for existence -- not integrity. A file left half-written
 when the process was killed is therefore treated as "done" and silently kept in

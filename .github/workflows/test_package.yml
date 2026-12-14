@@ -48,25 +48,14 @@ jobs:
 
         # this just check the scripts are accessible after the install
         # the scripts are not run or checked for correct behaviour
-      - name: Test convert scripts exist
+      - name: Test cross section scripts exist
         run: |
-          convert_fendl --help
-          convert_jeff --help
-          convert_endf --help
-          convert_tendl --help
-
-      - name: Test generate scripts exist
-        run: |
-          generate_cendl --help
-          generate_endf --help
-          generate_jeff --help
-          generate_jendl --help
-      
-      - name: Test download h5 scripts exist
-        run: |
-          download_endf --help
-          download_jeff --help
-          download_tendl --help
+          convert_library --help
+          generate_library --help
+          download_library --help
+          convert_library jeff-4.0 --help
+          generate_library tendl-2025 --help
+          download_library endf-b8.1 --help
 
       - name: Test download chain files scripts exist
         run: |

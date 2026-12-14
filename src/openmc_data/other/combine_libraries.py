@@ -51,7 +51,7 @@ Libraries are listed in order of preference: every entry of the first library
 is used, and a later library only adds entries (same type and materials) that
 the earlier ones lack. That includes neutron and thermal entries, not just
 photon ones, so to add only photon data from a second library, give it a
-library containing only photon data (e.g. from generate_endf -p photon).
+library containing only photon data (e.g. from generate_library endf-b8.1 -p photon).
 The output cross_sections.xml records, as an XML comment, how many entries of
 each type came from each input library.
 """

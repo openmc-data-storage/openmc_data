@@ -64,17 +64,9 @@ include-package-data = false
 "openmc_data.depletion" = ["*.json"]
 
 [project.scripts]
-convert_fendl = "openmc_data.convert.convert_fendl:main"
-convert_jeff = "openmc_data.convert.convert_jeff:main"
-convert_endf = "openmc_data.convert.convert_endf:main"
-convert_tendl = "openmc_data.convert.convert_tendl:main"
-
-generate_cendl = "openmc_data.generate.generate_cendl:main"
-generate_endf = "openmc_data.generate.generate_endf:main"
-generate_jeff = "openmc_data.generate.generate_jeff:main"
-generate_jendl = "openmc_data.generate.generate_jendl:main"
-generate_fendl = "openmc_data.generate.generate_fendl:main"
-generate_tendl = "openmc_data.generate.generate_tendl:main"
+convert_library = "openmc_data.convert.convert_library:main"
+generate_library = "openmc_data.generate.generate_library:main"
+download_library = "openmc_data.download.download_library:main"
 
 generate_chain = "openmc_data.depletion.generate_chain:main"
 generate_endf71_chain_casl = "openmc_data.depletion.generate_endf71_chain_casl:main"
@@ -90,7 +82,4 @@ remove_corrupt_h5 = "openmc_data.other.remove_corrupt_h5:main"
 sample_sandy = "openmc_data.other.sample_sandy:main"
 reduce_chain = "openmc_data.depletion.reduce_chain:main"
 
-download_endf = "openmc_data.download.download_endf:main"
-download_jeff = "openmc_data.download.download_jeff:main"
-download_tendl = "openmc_data.download.download_tendl:main"
 download_chain = "openmc_data.download.download_chain:main"

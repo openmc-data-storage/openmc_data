@@ -2,7 +2,7 @@
 """Generate OpenMC HDF5 data from JEFF 3.3 or 4.0 ENDF evaluations using NJOY.
 
 Requires njoy on PATH. Example:
-    generate_jeff -r 4.0 -p neutron --temperatures 293.6 600 --jobs 4
+    generate_library jeff-4.0 -p neutron --temperatures 293.6 600 --jobs 4
 
 Thermal scattering uses native temperatures, not --temperatures. Thermal-only
 runs fetch neutron inputs without generating neutron HDF5. No photon data

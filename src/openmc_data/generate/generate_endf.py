@@ -64,7 +64,6 @@ parser.add_argument('--temperatures', type=float,
                     default=[250.0, 293.6, 600.0, 900.0, 1200.0, 2500.0],
                     help="Temperatures in Kelvin", nargs='+')
 parser.set_defaults(download=True, extract=True, cleanup=False)
-args = parser.parse_args()
 
 
 def sort_key(path):
@@ -79,7 +78,8 @@ def sort_key(path):
 RELEASE_NAMES = {'b7.1': 'VII.1', 'b8.0': 'VIII.0', 'b8.1': 'VIII.1'}
 
 
-def main():
+def main(argv=None):
+    args = parser.parse_args(argv)
 
     library_name = 'endf'
 
