@@ -6,6 +6,7 @@ Download FENDL ACE files from the IAEA and convert it to a HDF5 library for use 
 
 import argparse
 import ssl
+import shutil
 import subprocess
 import warnings
 from pathlib import Path
@@ -192,8 +193,15 @@ def main(argv=None):
                 # Extract files, the fendl release was compressed using type 9 zip format
                 # unfortunatly which is incompatible with the standard python zipfile library
                 # therefore the following system command is used
-                subprocess.call(
-                    ["unzip", "-o", download_path / particle / f, "-d", extraction_dir]
+                if shutil.which("unzip") is None:
+                    raise FileNotFoundError(
+                        "convert_library fendl needs the unzip command to extract "
+                        "the FENDL archives, which use a compression method Python "
+                        "can not read. Install unzip and run it again."
+                    )
+                subprocess.run(
+                    ["unzip", "-o", download_path / particle / f, "-d", extraction_dir],
+                    check=True,
                 )
 
         if args.cleanup and download_path.exists():
@@ -229,6 +237,9 @@ def main(argv=None):
             ]
 
             neutron_files = sorted(neutron_files)
+            if not neutron_files:
+                raise FileNotFoundError(
+                    f"No FENDL-{args.release} ACE files found in {ace_files_dir}")
             tracker = ProgressTracker(len(neutron_files))
             for filename in neutron_files:
                 # Handling for special cases
@@ -281,8 +292,8 @@ def main(argv=None):
                     print(f"Writing {h5_file}...")
                     data.export_to_hdf5(h5_file, "w", libver=args.libver)
 
-                # Register with library
-                library.register_file(h5_file)
+                    # Register with library
+                    library.register_file(h5_file)
 
             # Remove the ENDF files if required
             if args.cleanup and endf_files_dir.exists():
