@@ -371,17 +371,18 @@ def production_data(evaluation, mf, mt):
 class CrossSections:
     """Reaction cross sections used to weight MF=9 multiplicities."""
 
-    def __init__(self):
+    def __init__(self, cross_sections=None, temperature=294.0):
         self._library = None
+        self.temperature = temperature
         # reconstructing a nuclide is by far the slowest part of this script so
         # the most recent one is kept, the reactions of a nuclide are processed
         # together so only one needs to be held at a time
         self._cache_key = None
         self._cache = None
-        if args.cross_sections is not None:
+        if cross_sections is not None:
             import openmc.data
 
-            self._library = openmc.data.DataLibrary.from_xml(args.cross_sections)
+            self._library = openmc.data.DataLibrary.from_xml(cross_sections)
 
     def _nuclide(self, path, name):
         import openmc.data
@@ -411,7 +412,7 @@ class CrossSections:
             try:
                 nuclide = openmc.data.IncidentNeutron.from_njoy(
                     str(path),
-                    temperatures=[args.temperature],
+                    temperatures=[self.temperature],
                     purr=False,
                     heatr=False,
                     gaspr=False,
@@ -429,7 +430,7 @@ class CrossSections:
         if nuclide is None or mt not in nuclide:
             return None
         cross_section = nuclide[mt].xs
-        key = f"{int(args.temperature)}K"
+        key = f"{int(self.temperature)}K"
         if key not in cross_section:
             key = sorted(cross_section)[0]
         return cross_section[key](energies)
@@ -448,18 +449,21 @@ def chain_nuclides():
     }
 
 
-# state shared with the worker processes, set by init_worker
+# state shared with the worker processes, set by init_worker. Workers may be
+# started fresh rather than forked (the default from Python 3.14 on Linux), so
+# they get everything through init_worker and nothing from the global args
 _state = {}
 
 
-def init_worker(midpoints, flux, in_chain, isomers=None):
+def init_worker(midpoints, flux, in_chain, isomers=None, cross_sections=None,
+                temperature=294.0):
     import openmc.deplete.chain
 
     _state["isomers"] = isomers
     _state["midpoints"] = midpoints
     _state["flux"] = flux
     _state["in_chain"] = in_chain
-    _state["cross_sections"] = CrossSections()
+    _state["cross_sections"] = CrossSections(cross_sections, temperature)
     _state["mt_to_reaction"] = {
         mt: name
         for name, info in openmc.deplete.chain.REACTIONS.items()
@@ -601,7 +605,8 @@ def main(argv=None):
         executor = ProcessPoolExecutor(
             max_workers=args.jobs,
             initializer=init_worker,
-            initargs=(midpoints, flux, in_chain, isomers),
+            initargs=(midpoints, flux, in_chain, isomers, args.cross_sections,
+                      args.temperature),
         )
         print(f"Processing with {args.jobs} jobs", flush=True)
         # as_completed rather than map so that the progress reflects the files
@@ -616,7 +621,8 @@ def main(argv=None):
                 if done % 25 == 0 or done == len(paths):
                     print(f"  {done} of {len(paths)} files", flush=True)
     else:
-        init_worker(midpoints, flux, in_chain, isomers)
+        init_worker(midpoints, flux, in_chain, isomers, args.cross_sections,
+                    args.temperature)
         for done, path in enumerate(paths, 1):
             collect(process_file(path))
             if done % 25 == 0 or done == len(paths):
