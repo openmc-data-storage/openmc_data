@@ -2,6 +2,7 @@
 
 import argparse
 import os
+import subprocess
 import sys
 from multiprocessing import Pool
 import re
@@ -123,8 +124,13 @@ def main():
                 nuc_dir_endf / nuc_dict[nuc]["file_name"],
             )
             os.chdir(nuc_dir_endf)
-            sandy_command = f"sandy {nuc_dict[nuc]['file_name']} --samples {args.samples} --outname {nuc} --processes {args.processes}"
-            os.system(sandy_command)
+            sandy_command = [
+                "sandy", nuc_dict[nuc]["file_name"],
+                "--samples", str(args.samples),
+                "--outname", nuc,
+                "--processes", str(args.processes),
+            ]
+            subprocess.run(sandy_command, check=True)
 
         os.chdir(script_dir)
 
@@ -185,8 +191,8 @@ def main():
 
     lib.export_to_xml(pre)
     if post.exists():
-        command = f"combine_libraries.py -l {pre} {post} -o {post}"
-        os.system(command)
+        command = ["combine_libraries.py", "-l", str(pre), str(post), "-o", str(post)]
+        subprocess.run(command, check=True)
     else:
         lib.export_to_xml(post)
 
