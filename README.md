@@ -51,16 +51,16 @@ for neutron data; thermal scattering data keep the evaluation's own temperatures
 
 | Script name | Library | Release | Neutron temperatures (K) |
 |-|-|-|-|
-| download_endf | ENDF/B | VII.1<br>VIII.0<br>VIII.1  | 250, 293.6, 600, 900, 1200, 2500 |
+| download_endf | ENDF/B | b7.1<br>b8.0<br>b8.1 | 250, 293.6, 600, 900, 1200, 2500 |
 | download_jeff | JEFF | 3.3<br>4.0 | 250, 293.6, 600, 900, 1200, 2500 |
 | download_tendl | TENDL | 2019<br>2021  | 293.6 |
 
 <!-- | Script name | Library | Release | Download available | Downloads ACE files and convert to HDF5 | Downloads ENDF files and convert to HDF5 | Convert local ACE files |
 |-|-|-|-|-|-|-|
 |generate_cendl| CENDL | 3.1<br>3.2 |  |  | :heavy_check_mark: |  |
-|generate_endf| ENDF/B | VII.1 | [openmc.org](https://anl.box.com/shared/static/9igk353zpy8fn9ttvtrqgzvw1vtejoz6.xz) |  | :heavy_check_mark: |  |
-|convert_endf| ENDF/B | VII.1 | [openmc.org](https://anl.box.com/shared/static/9igk353zpy8fn9ttvtrqgzvw1vtejoz6.xz) | :heavy_check_mark: | :heavy_check_mark: |  |
-|generate_endf| ENDF/B | VIII.0 | [openmc.org](https://anl.box.com/shared/static/uhbxlrx7hvxqw27psymfbhi7bx7s6u6a.xz) |  | :heavy_check_mark: |  |
+|generate_endf| ENDF/B | b7.1 | [openmc.org](https://anl.box.com/shared/static/9igk353zpy8fn9ttvtrqgzvw1vtejoz6.xz) |  | :heavy_check_mark: |  |
+|convert_endf| ENDF/B | b7.1 | [openmc.org](https://anl.box.com/shared/static/9igk353zpy8fn9ttvtrqgzvw1vtejoz6.xz) | :heavy_check_mark: | :heavy_check_mark: |  |
+|generate_endf| ENDF/B | b8.0 | [openmc.org](https://anl.box.com/shared/static/uhbxlrx7hvxqw27psymfbhi7bx7s6u6a.xz) |  | :heavy_check_mark: |  |
 |convert_fendl| FENDL | 2.1<br>3.0<br>3.1a<br>3.1d<br>3.2 | [openmc.org 3.2](https://anl.box.com/shared/static/3cb7jetw7tmxaw6nvn77x6c578jnm2ey.xz) | :heavy_check_mark: |  |  |
 |generate_jendl| JENDL | 4.0 |  |  | :heavy_check_mark: |  |
 |convert_tendl| TENDL | 2015<br>2017<br>2019<br>2021|  | :heavy_check_mark: |  |  | -->
@@ -69,8 +69,8 @@ for neutron data; thermal scattering data keep the evaluation's own temperatures
 
 | Script name | Library | Release | Neutron temperatures (K) |
 |-|-|-|-|
-|convert_endf | ENDF/B | VII.1 (n, g, s(a,b)) | 293.6 |
-|convert_fendl | FENDL | 3.2c (n, g)<br>3.2b (n, g)<br>3.2a (n, g)<br>3.2 (n, g)<br>3.1d (n, g)<br>3.1a (n, g)<br>3.1 (n, g)<br>3.0 (n, g)<br>2.1 (n, g) | 3.2c, 3.2b, 3.2a, 3.2: 293.6<br>3.1d, 3.1a, 3.1, 3.0: not yet confirmed<br>2.1: 300 |
+|convert_endf | ENDF/B | b7.1 (n, g, s(a,b)) | 293.6 |
+|convert_fendl | FENDL | 3.2c (n, g)<br>3.2b (n, g)<br>3.2a (n, g)<br>3.2 (n, g)<br>3.1d (n, g)<br>3.1a (n, g)<br>3.1 (n, g)<br>3.0 (n, g)<br>2.1 (n, g) | 3.2c, 3.2b, 3.2a, 3.2: 293.6<br>3.1d, 3.1a, 3.1, 3.0, 2.1: 300 |
 |convert_jeff | JEFF | 3.2 (n, s(a,b))<br>3.3 (n, s(a,b))<br>4.0 (n, s(a,b)) (default) | 3.2: 293, 300, 400, 500, 600, 700, 800, 900, 1000, 1200, 1500, 1800<br>3.3: 293, 600, 900, 1200, 1500, 1800<br>4.0: 0.1, 293, 300, 600, 900, 1200, 1500, 1800<br>(all by default; select with `-t`) |
 |convert_tendl | TENDL | 2015 (n)<br>2017 (n)<br>2019 (n)<br>2021 (n) | 2015: 293.16<br>2017, 2019, 2021: 293.6 |
 
@@ -79,7 +79,7 @@ for neutron data; thermal scattering data keep the evaluation's own temperatures
 | Script name | Library | Release | Neutron temperatures (K) |
 |-|-|-|-|
 | generate_cendl | CENDL | 3.1 (n)<br>3.2 (n) | 293.6 |
-| generate_endf | ENDF/B | VII.1 (n, g, s(a,b))<br>VIII.0 (n, g, s(a,b))<br>VIII.1 (n, g, s(a,b)) | 250, 293.6, 600, 900, 1200, 2500<br>(default; change with `--temperatures`) |
+| generate_endf | ENDF/B | b7.1 (n, g, s(a,b))<br>b8.0 (n, g, s(a,b))<br>b8.1 (n, g, s(a,b)) | 250, 293.6, 600, 900, 1200, 2500<br>(default; change with `--temperatures`) |
 | generate_fendl | FENDL | 3.2c (n)<br>3.2b (n)<br>3.2a (n)<br>3.2 (n)<br>3.1d (n)<br>3.1a (n)<br>3.0 (n) | 293.6 |
 | generate_jendl | JENDL | 4.0 (n)<br>5.0 (n, g, s(a,b)) | 250, 293.6, 600, 900, 1200, 2500<br>(default; change with `--temperatures`) |
 | generate_jeff | JEFF | 3.3\* (n, s(a,b))<br>4.0 (n, s(a,b)) | 250, 293.6, 600, 900, 1200, 2500<br>(default; change with `--temperatures`) |
