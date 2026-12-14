@@ -95,6 +95,57 @@ class ProgressTracker:
         return _callback
 
 
+def photon_pairs(photo_files, atom_files):
+    """Pair photo-atomic and atomic relaxation evaluations by atomic number
+
+    The pairing reads the target of each evaluation rather than relying on
+    the two sublibraries using matching file names.
+    """
+    _require_openmc()
+
+    def by_atomic_number(files, description):
+        evaluations = {}
+        for path in files:
+            z = openmc.data.endf.Evaluation(path).target['atomic_number']
+            if z in evaluations:
+                raise ValueError(f'Two {description} evaluations for Z={z}: '
+                                 f'{evaluations[z]} and {path}')
+            evaluations[z] = path
+        if not evaluations:
+            raise FileNotFoundError(f'No {description} evaluations found')
+        return evaluations
+
+    photo = by_atomic_number(photo_files, 'photo-atomic')
+    atom = by_atomic_number(atom_files, 'atomic relaxation')
+    missing = sorted(photo.keys() - atom.keys())
+    if missing:
+        raise FileNotFoundError(f'No atomic relaxation evaluations for Z={missing}')
+    return [(photo[z], atom[z]) for z in sorted(photo)]
+
+
+def wait_for(results):
+    """Wait for (name, AsyncResult) pairs and raise if any of them failed.
+
+    Every result is waited for, so the files that did process are kept, and the
+    error then names each file that failed and why. Without this the errors of
+    pool workers are only printed, and a library missing those files is
+    written as if the run had succeeded.
+    """
+    failures = []
+    for name, result in results:
+        try:
+            result.get()
+        except Exception as error:
+            failures.append((name, error))
+    if failures:
+        details = "\n".join(f"  {name}: {type(error).__name__}: {error}"
+                            for name, error in failures)
+        raise RuntimeError(
+            f"{len(failures)} of {len(results)} files failed to process, so no "
+            f"cross_sections.xml was written:\n{details}"
+        )
+
+
 def _require_openmc():
     if openmc is None:
         raise ModuleNotFoundError(

@@ -16,7 +16,7 @@ from pathlib import Path
 from shutil import rmtree, copy, copyfileobj
 
 import openmc.data
-from openmc_data import add_provenance, download, process_neutron, process_thermal, state_download_size, ProgressTracker
+from openmc_data import add_provenance, download, process_neutron, process_thermal, state_download_size, ProgressTracker, wait_for, photon_pairs
 
 # Make sure Python version is sufficient
 assert sys.version_info >= (3, 6), "Python 3.6+ is required"
@@ -52,8 +52,8 @@ parser.add_argument('-r', '--release', choices=['b7.1', 'b8.0', 'b8.1'],
                     "b8.0, b8.1")
 parser.add_argument('-p', '--particles', choices=['neutron', 'photon', 'wmp'],
                     nargs='+', default=['neutron', 'photon'],
-                    help="Incident particles to include, wmp is not available "
-                    "for release b8.0 at the moment")
+                    help="Incident particles to include. wmp (windowed multipole data) "
+                    "is only available for release b7.1")
 parser.add_argument('--cleanup', action='store_true',
                     help="Remove download directories when data has "
                     "been processed")
@@ -139,8 +139,8 @@ def main(argv=None):
                 'checksums': ['5192f94e61f0b385cf536f448ffab4a4',
                             'fddb6035e7f2b6931e51a58fc754bd10'],
                 'file_type': 'endf',
-                'photo_files': endf_files_dir.joinpath('photoat').rglob('*.endf'),
-                'atom_files': endf_files_dir.joinpath('atomic_relax').rglob('*.endf'),
+                'photo_files': endf_files_dir.joinpath('photon').rglob('photoat*.endf'),
+                'atom_files': endf_files_dir.joinpath('photon').rglob('atom*.endf'),
                 'compressed_file_size': 9,
                 'uncompressed_file_size': 45
             },
@@ -209,8 +209,8 @@ def main(argv=None):
                 'checksums': ['d49f5b54be278862e1ce742ccd94f5c0',
                             '805f877c59ad22dcf57a0446d266ceea'],
                 'file_type': 'endf',
-                'photo_files': endf_files_dir.joinpath('photoat').rglob('*.endf'),
-                'atom_files': endf_files_dir.joinpath('atom').rglob('*.endf'),
+                'photo_files': endf_files_dir.joinpath('photon').rglob('photoat*.endf'),
+                'atom_files': endf_files_dir.joinpath('photon').rglob('atom*.endf'),
                 'compressed_file_size': 1.2+35,
                 'uncompressed_file_size': 999999
             }
@@ -366,11 +366,16 @@ def main(argv=None):
         }
     }
 
+    unavailable = [p for p in args.particles if p not in release_details[args.release]]
+    if unavailable:
+        available = ', '.join(release_details[args.release])
+        raise SystemExit(f"generate_endf: error: {', '.join(unavailable)} data is not "
+                         f"available for release {args.release}, choose from {available}")
+
     compressed_file_size, uncompressed_file_size = 0, 0
-    for r in args.release:
-        for p in args.particles:
-            compressed_file_size += release_details[args.release][p]['compressed_file_size']
-            uncompressed_file_size += release_details[args.release][p]['uncompressed_file_size']
+    for p in args.particles:
+        compressed_file_size += release_details[args.release][p].get('compressed_file_size', 0)
+        uncompressed_file_size += release_details[args.release][p].get('uncompressed_file_size', 0)
 
     # ==============================================================================
     # DOWNLOAD FILES FROM NNDC SITE
@@ -459,7 +464,7 @@ def main(argv=None):
                     callback=tracker.callback(filename.name),
                     error_callback=tracker.callback(filename.name),
                 )
-                results.append(r)
+                results.append((filename.name, r))
 
             for path_neutron, path_thermal in details['sab_files']:
                 func_args = (path_neutron, path_thermal,
@@ -469,10 +474,9 @@ def main(argv=None):
                     callback=tracker.callback(path_thermal.name),
                     error_callback=tracker.callback(path_thermal.name),
                 )
-                results.append(r)
+                results.append((path_thermal.name, r))
 
-            for r in results:
-                r.wait()
+            wait_for(results)
 
         for p in sorted((args.destination / particle).glob('*.h5'), key=sort_key):
             library.register_file(p)
@@ -484,10 +488,9 @@ def main(argv=None):
     if 'photon' in args.particles:
         particle = 'photon'
         details = release_details[args.release][particle]
-        photon_pairs = list(zip(sorted(details['photo_files']),
-                                sorted(details['atom_files'])))
-        tracker = ProgressTracker(len(photon_pairs))
-        for photo_path, atom_path in photon_pairs:
+        pairs = photon_pairs(details['photo_files'], details['atom_files'])
+        tracker = ProgressTracker(len(pairs))
+        for photo_path, atom_path in pairs:
             # Generate instance of IncidentPhoton
             tracker.starting(f'{photo_path.name} {atom_path.name}')
             data = openmc.data.IncidentPhoton.from_endf(photo_path, atom_path)

@@ -13,6 +13,18 @@ import sys
 from openmc_data.libraries import ALL, join, split
 
 
+def _sets_release(argument):
+    """Whether an argument would set the release of the library script.
+
+    This catches -r, -rVALUE, --release, --release=VALUE and the abbreviations
+    of --release, such as --rel, that argparse accepts.
+    """
+    if argument.startswith("--"):
+        name = argument.split("=", 1)[0]
+        return len(name) > 2 and "--release".startswith(name)
+    return argument.startswith("-r")
+
+
 def library_scripts(libraries):
     """Map library release names to the module that handles them.
 
@@ -64,7 +76,7 @@ def make_main(prog, description, libraries, examples):
         if name not in scripts:
             parser.error(f"argument library: invalid choice: {name!r} "
                          f"(choose from {', '.join(choices)})")
-        if any(a in ("-r", "--release") or a.startswith("--release=") for a in rest):
+        if any(_sets_release(a) for a in rest):
             parser.error(f"the release is part of the library argument, e.g. {name}")
 
         module_name, takes_release = scripts[name]

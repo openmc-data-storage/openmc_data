@@ -11,7 +11,7 @@ from pathlib import Path
 from urllib.parse import urljoin
 
 import openmc.data
-from openmc_data import add_provenance, download, extract, process_neutron, state_download_size, ProgressTracker
+from openmc_data import add_provenance, download, extract, process_neutron, state_download_size, ProgressTracker, wait_for
 
 
 class CustomFormatter(argparse.ArgumentDefaultsHelpFormatter,
@@ -144,10 +144,9 @@ def main(argv=None):
                 callback=tracker.callback(filename.name),
                 error_callback=tracker.callback(filename.name),
             )
-            results.append(r)
+            results.append((filename.name, r))
 
-        for r in results:
-            r.wait()
+        wait_for(results)
 
     # Register with library
     for p in sorted((args.destination).glob('*.h5')):

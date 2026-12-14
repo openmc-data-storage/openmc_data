@@ -12,7 +12,7 @@ from pathlib import Path
 from urllib.parse import urljoin
 
 import openmc.data
-from openmc_data import add_provenance, apply_updates, download, extract, process_neutron, process_thermal, state_download_size, all_release_details, ProgressTracker
+from openmc_data import add_provenance, apply_updates, download, extract, process_neutron, process_thermal, state_download_size, all_release_details, ProgressTracker, wait_for, photon_pairs
 
 
 class CustomFormatter(argparse.ArgumentDefaultsHelpFormatter,
@@ -60,32 +60,6 @@ def parse_args(argv=None):
                         help="Temperatures in Kelvin", nargs='+')
     parser.set_defaults(download=True, extract=True, cleanup=False)
     return parser.parse_args(argv)
-
-
-def photon_pairs(photo_files, atom_files):
-    """Pair photo-atomic and atomic relaxation evaluations by atomic number
-
-    The pairing reads the target of each evaluation rather than relying on
-    the two sublibraries using matching file names.
-    """
-    def by_atomic_number(files, description):
-        evaluations = {}
-        for path in files:
-            z = openmc.data.endf.Evaluation(path).target['atomic_number']
-            if z in evaluations:
-                raise ValueError(f'Two {description} evaluations for Z={z}: '
-                                 f'{evaluations[z]} and {path}')
-            evaluations[z] = path
-        if not evaluations:
-            raise FileNotFoundError(f'No {description} evaluations found')
-        return evaluations
-
-    photo = by_atomic_number(photo_files, 'photo-atomic')
-    atom = by_atomic_number(atom_files, 'atomic relaxation')
-    missing = sorted(photo.keys() - atom.keys())
-    if missing:
-        raise FileNotFoundError(f'No atomic relaxation evaluations for Z={missing}')
-    return [(photo[z], atom[z]) for z in sorted(photo)]
 
 
 def main(argv=None):
@@ -188,10 +162,9 @@ def main(argv=None):
                     callback=tracker.callback(filename.name),
                     error_callback=tracker.callback(filename.name),
                 )
-                results.append(r)
+                results.append((filename.name, r))
 
-            for r in results:
-                r.wait()
+            wait_for(results)
 
         # Register with library
         for p in sorted((args.destination).glob('*.h5')):
@@ -223,10 +196,9 @@ def main(argv=None):
                     callback=tracker.callback(name),
                     error_callback=tracker.callback(name),
                 )
-                results.append(r)
+                results.append((name, r))
 
-            for r in results:
-                r.wait()
+            wait_for(results)
 
         for p in sorted(thermal_destination.glob('*.h5')):
             library.register_file(p)

@@ -76,6 +76,9 @@ def test_dispatches_to_library_script(monkeypatch, main, argv, module, expected)
         (convert_library.main, ["-t", "293", "jeff-4.0"]),  # library must come first
         (convert_library.main, ["jeff-4.0", "-r", "3.3"]),
         (download_library.main, ["endf-b8.1", "--release=b8.0"]),
+        (generate_library.main, ["endf-b8.1", "--rel", "b7.1"]),
+        (generate_library.main, ["endf-b8.1", "--rel=b7.1"]),
+        (generate_library.main, ["endf-b8.1", "-rb7.1"]),
     ],
 )
 def test_rejects_bad_arguments(main, argv):
