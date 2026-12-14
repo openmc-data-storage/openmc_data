@@ -153,27 +153,29 @@ CPU cores.
 neutron-only library (JEFF, TENDL) come from a separate run. `combine_libraries`
 then merges the `cross_sections.xml` files. Libraries are listed in order of
 preference: everything from the first is used, and a later library only adds
-entries the earlier ones lack. Give the photon library as a photon-only library,
-otherwise its neutron and thermal entries would also fill gaps in the first.
+entries the earlier ones lack. Add `:TYPE` to a library to take only that type of
+data from it, out of `neutron`, `photon`, `thermal` and `wmp`, or several as
+`:neutron,thermal`. Without it, a later library's neutron and thermal entries
+would also fill gaps in the earlier ones.
 
 JEFF-4.0 neutron and thermal scattering data with ENDF/B-VIII.1 photon data:
 
 ```bash
 generate_library jeff-4.0                  # writes jeff-4.0-hdf5/
-generate_library endf-b8.1 -p photon       # writes endf-b8.1-hdf5/ (photon only)
+generate_library endf-b8.1 -p photon       # writes endf-b8.1-hdf5/ (photon only, quick)
 combine_libraries \
-    -l jeff-4.0-hdf5/cross_sections.xml endf-b8.1-hdf5/cross_sections.xml \
+    -l jeff-4.0-hdf5/cross_sections.xml endf-b8.1-hdf5/cross_sections.xml:photon \
     -o jeff-4.0-endf-b8.1-photon.xml
 ```
 
-TENDL-2025 neutron data with ENDF/B-VIII.1 photon data:
+TENDL-2025 neutron data with ENDF/B-VIII.1 photon and thermal scattering data:
 
 ```bash
 generate_library tendl-2025                # writes tendl-2025-hdf5/
-generate_library endf-b8.1 -p photon       # writes endf-b8.1-hdf5/ (photon only)
+generate_library endf-b8.1                 # writes endf-b8.1-hdf5/
 combine_libraries \
-    -l tendl-2025-hdf5/cross_sections.xml endf-b8.1-hdf5/cross_sections.xml \
-    -o tendl-2025-endf-b8.1-photon.xml
+    -l tendl-2025-hdf5/cross_sections.xml endf-b8.1-hdf5/cross_sections.xml:photon,thermal \
+    -o tendl-2025-endf-b8.1.xml
 ```
 
 Without `-d` the combined XML is written to the current directory and points at

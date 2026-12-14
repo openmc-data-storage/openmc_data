@@ -6,23 +6,31 @@ from pathlib import Path
 import re
 import shutil
 
-import numpy as np
 import openmc.data
 
 from openmc_data import add_provenance
 
 
-def library_in_list(lib, lib_list):
-    """Returns whether the given nuclide library is present in the given list of libraries.
+TYPES = ("neutron", "photon", "thermal", "wmp")
 
-    Does this by checking whether libraries have the same type and material list.
+
+def entry_key(entry):
+    """What makes two library entries the same data: their type and materials."""
+    return entry['type'], tuple(entry['materials'])
+
+
+def library_spec(text):
+    """Parse a -l argument, PATH or PATH:TYPE[,TYPE...], into (path, types).
+
+    types is None for every type. A suffix is only taken as types when every
+    part of it is one, so paths containing a colon, such as C:\\data, still work.
     """
-    for lib_in_list in lib_list:
-        if isinstance(lib_in_list, type(lib)):
-            if lib['type'] == lib_in_list['type'] \
-               and np.array_equal(lib['materials'], lib_in_list['materials']):
-                return True
-    return False
+    path, sep, suffix = text.rpartition(":")
+    if sep and path:
+        types = [t.strip() for t in suffix.split(",")]
+        if all(t in TYPES for t in types):
+            return Path(path), set(types)
+    return Path(text), None
 
 
 def recorded_provenance(path):
@@ -49,9 +57,12 @@ Script to combine nuclide files from multiple OpenMC HDF5 libraries into a singl
 
 Libraries are listed in order of preference: every entry of the first library
 is used, and a later library only adds entries (same type and materials) that
-the earlier ones lack. That includes neutron and thermal entries, not just
-photon ones, so to add only photon data from a second library, give it a
-library containing only photon data (e.g. from generate_library endf-b8.1 -p photon).
+the earlier ones lack. Add :TYPE or :TYPE,TYPE to a library to take only those
+types of data from it, out of neutron, photon, thermal and wmp. For example
+JEFF-4.0 neutron and thermal scattering data with ENDF/B-VIII.1 photon data:
+
+    combine_libraries -l jeff-4.0-hdf5/cross_sections.xml endf-b8.1-hdf5/cross_sections.xml:photon
+
 The output cross_sections.xml records, as an XML comment, how many entries of
 each type came from each input library.
 """
@@ -62,21 +73,28 @@ class CustomFormatter(argparse.ArgumentDefaultsHelpFormatter,
     pass
 
 
-parser = argparse.ArgumentParser(
-    description=description,
-    formatter_class=CustomFormatter
-)
-parser.add_argument('-d', '--destination', type=Path, default=None,
-                    help='Directory to output new library in')
-parser.add_argument('-o', '--outputfilename', type=str, default='cross_sections.xml',
-                    help='Output filename')
-parser.add_argument('-l', '--libraries', type=Path,
-                    help='List of data library .xml files to combine', nargs='+')
-parser.set_defaults(copy=True)
-args = parser.parse_args()
+def parse_args(argv=None):
+    parser = argparse.ArgumentParser(
+        prog="combine_libraries",
+        description=description,
+        formatter_class=CustomFormatter
+    )
+    parser.add_argument('-d', '--destination', type=Path, default=None,
+                        help='Directory to copy the combined library into. Without '
+                        'it the combined cross_sections.xml points at the original files')
+    parser.add_argument('-o', '--outputfilename', type=str, default='cross_sections.xml',
+                        help='Output filename')
+    parser.add_argument('-l', '--libraries', type=library_spec, required=True, nargs='+',
+                        metavar='LIBRARY[:TYPES]',
+                        help='cross_sections.xml files to combine, in order of '
+                        'preference, each optionally followed by :TYPE[,TYPE...] to '
+                        'take only those types of data from it')
+    return parser.parse_args(argv)
 
 
-def main():
+def main(argv=None):
+    args = parse_args(argv)
+    paths = [path for path, _ in args.libraries]
 
     read_libraries = []
     copy = True
@@ -93,19 +111,18 @@ def main():
                 raise OSError(f'Destination {args.destination.resolve()} is not empty')
 
     # Parse library .xml files
-    if args.libraries is None:
-        raise OSError('No input libraries specified')
-    for lib_cross_sections_file in args.libraries:
+    for lib_cross_sections_file in paths:
         parsed_library = openmc.data.DataLibrary.from_xml(lib_cross_sections_file)
         read_libraries.append(parsed_library)
     # Read the provenance before the output is written, as the output may be
     # one of the inputs
-    provenance = [recorded_provenance(path) for path in args.libraries]
+    provenance = [recorded_provenance(path) for path in paths]
 
     print(f'Creating library {args.destination.resolve() / args.outputfilename}'
         ' from the following libraries in order of preference:')
-    for i, lib_dir in enumerate(args.libraries):
-        print(f'{i + 1}) {lib_dir.resolve()}')
+    for i, (path, types) in enumerate(args.libraries):
+        only = '' if types is None else f' ({", ".join(sorted(types))} only)'
+        print(f'{i + 1}) {path.resolve()}{only}')
 
     # Create output directory if it doesn't exist
     if copy:
@@ -114,40 +131,36 @@ def main():
 
     combined_library = openmc.data.DataLibrary()
     taken = [Counter() for _ in read_libraries]
+    included = set()
 
-    # Copy all of library 1 to new library
-    for library in read_libraries[0].libraries:
-        source_file = Path(library['path'])
-        destination_file = source_file
-        if copy:
-            destination_file = args.destination / source_file.name
-            shutil.copy(source_file, args.destination)
-        print(f'Adding {source_file.name} from {args.libraries[0].resolve()}')
-        combined_library.register_file(destination_file)
-        taken[0][library['type']] += 1
-
-    # For each other libraries, check library and add if not already present
-    for lib_num in range(1, len(read_libraries)):
-        for library in read_libraries[lib_num].libraries:
-            if not library_in_list(library, combined_library.libraries):
-                source_file = Path(library['path'])
-                destination_file = source_file
-                if copy:
-                    destination_file = args.destination / source_file.name
-                    if destination_file.exists():
-                        raise FileExistsError(f'Library file {destination_file.name} already'
-                                            ' exists in the combined library')
-                    shutil.copy(source_file, args.destination)
-                print(f'Adding {source_file.name} from {args.libraries[lib_num].resolve()}')
-                combined_library.register_file(destination_file)
-                taken[lib_num][library['type']] += 1
+    # Each library adds the entries of the chosen types that no library before
+    # it already gave
+    for lib_num, (library, (path, types)) in enumerate(zip(read_libraries, args.libraries)):
+        for entry in library.libraries:
+            if types is not None and entry['type'] not in types:
+                continue
+            key = entry_key(entry)
+            if key in included:
+                continue
+            source_file = Path(entry['path'])
+            destination_file = source_file
+            if copy:
+                destination_file = args.destination / source_file.name
+                if destination_file.exists():
+                    raise FileExistsError(f'Library file {destination_file.name} already'
+                                          ' exists in the combined library')
+                shutil.copy(source_file, args.destination)
+            print(f'Adding {source_file.name} from {path.resolve()}')
+            combined_library.register_file(destination_file)
+            included.add(key)
+            taken[lib_num][entry['type']] += 1
 
     # Write .xml file
     combined_library_path = args.destination / args.outputfilename
     combined_library.export_to_xml(combined_library_path)
 
     sources, notes = [], ['Combined from (in order of preference):']
-    for i, (path, counts, (source, extra)) in enumerate(zip(args.libraries, taken, provenance)):
+    for i, (path, counts, (source, extra)) in enumerate(zip(paths, taken, provenance)):
         sources.append(source)
         contents = ', '.join(f'{n} {kind}' for kind, n in sorted(counts.items())) or 'nothing'
         summary = f'{i + 1}) {contents} from {source} ({path.resolve()})'
