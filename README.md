@@ -80,6 +80,22 @@ example `convert_library fendl-3.2c`.
 `generate_library` downloads a library's ENDF files and processes them with NJOY,
 for example `generate_library tendl-2025`.
 
+| Library | Argument | Neutron temperatures (K) |
+|-|-|-|
+| CENDL | cendl-3.1 (n)<br>cendl-3.2 (n) | 293.6 |
+| ENDF/B | endf-b7.1 (n, g, s(a,b))<br>endf-b8.0 (n, g, s(a,b))<br>endf-b8.1 (n, g, s(a,b)) | 250, 293.6, 600, 900, 1200, 2500<br>(default; change with `--temperatures`) |
+| FENDL | fendl-3.2c (n)<br>fendl-3.2b (n)<br>fendl-3.2a (n)<br>fendl-3.2 (n)<br>fendl-3.1d (n)<br>fendl-3.1a (n)<br>fendl-3.0 (n) | 293.6 |
+| JEFF | jeff-3.3\* (n, s(a,b))<br>jeff-4.0 (n, s(a,b)) | 250, 293.6, 600, 900, 1200, 2500<br>(default; change with `--temperatures`) |
+| JENDL | jendl-4.0 (n)<br>jendl-5.0 (n, g, s(a,b)) | 250, 293.6, 600, 900, 1200, 2500<br>(default; change with `--temperatures`) |
+| TENDL | tendl-2023 (n)<br>tendl-2025 (n) | 293.6 |
+
+\* `generate_library jeff-3.3` substitutes TENDL-2019 evaluations for C13 and O17,
+because the JEFF 3.3 evaluations of these nuclides have defective MF=6 data. The
+C13 and O17 files in the output are therefore TENDL-2019 data, not JEFF. JEFF 4.0
+has no substitutions.
+
+#### What NJOY adds
+
 `convert_library` starts from ACE files that the library's distributors have
 already processed, usually with NJOY, so it only translates them to HDF5 and the
 temperatures and processing choices are theirs. `generate_library` starts from
@@ -110,20 +126,6 @@ by OpenMC directly, without NJOY, in both `convert_library` and
 `generate_library`. Running NJOY takes far longer than converting, from minutes
 to hours depending on the library, the number of temperatures and the number of
 CPU cores.
-
-| Library | Argument | Neutron temperatures (K) |
-|-|-|-|
-| CENDL | cendl-3.1 (n)<br>cendl-3.2 (n) | 293.6 |
-| ENDF/B | endf-b7.1 (n, g, s(a,b))<br>endf-b8.0 (n, g, s(a,b))<br>endf-b8.1 (n, g, s(a,b)) | 250, 293.6, 600, 900, 1200, 2500<br>(default; change with `--temperatures`) |
-| FENDL | fendl-3.2c (n)<br>fendl-3.2b (n)<br>fendl-3.2a (n)<br>fendl-3.2 (n)<br>fendl-3.1d (n)<br>fendl-3.1a (n)<br>fendl-3.0 (n) | 293.6 |
-| JENDL | jendl-4.0 (n)<br>jendl-5.0 (n, g, s(a,b)) | 250, 293.6, 600, 900, 1200, 2500<br>(default; change with `--temperatures`) |
-| JEFF | jeff-3.3\* (n, s(a,b))<br>jeff-4.0 (n, s(a,b)) | 250, 293.6, 600, 900, 1200, 2500<br>(default; change with `--temperatures`) |
-| TENDL | tendl-2023 (n)<br>tendl-2025 (n) | 293.6 |
-
-\* `generate_library jeff-3.3` substitutes TENDL-2019 evaluations for C13 and O17,
-because the JEFF 3.3 evaluations of these nuclides have defective MF=6 data. The
-C13 and O17 files in the output are therefore TENDL-2019 data, not JEFF. JEFF 4.0
-has no substitutions.
 
 ### Combine libraries
 
@@ -218,22 +220,20 @@ JENDL-5.0 or TENDL, so its FNS chain splits fewer channels. The JENDL-5.0 chains
 are larger because its decay sublibrary holds more, and more detailed, decay
 radiation spectra.
 
-All the TENDL chains are made with `generate_chain` using decay data and neutron
-induced fission yields from ENDF/B-VIII.0, so the releases can be compared
-against one another.
+The TENDL chains all take their decay data and fission yields from ENDF/B-VIII.0,
+so the releases can be compared against one another.
 
 ### Generate chain files
 
-`generate_chain` takes the library and release as one argument, for example
-`generate_chain jeff-4.0`.
+`generate_chain` downloads a library's ENDF files and makes a chain from them, for
+example `generate_chain jeff-4.0`.
 
-| Script name | Library | Argument | Branching options |
-|-|-|-|-|
-|generate_chain | ENDF/B | endf-b7.1<br>endf-b8.0<br>endf-b8.1 | None<br>SFR<br>PWR<br>FNS |
-|generate_chain | JEFF | jeff-3.3<br>jeff-4.0 | None<br>SFR<br>PWR<br>FNS |
-|generate_chain | JENDL | jendl-5.0 | None<br>SFR<br>PWR<br>FNS |
-|generate_chain | TENDL | tendl-2015<br>tendl-2017<br>tendl-2019<br>tendl-2021<br>tendl-2023<br>tendl-2025 | None<br>SFR<br>PWR<br>FNS |
-|generate_endf71_chain_casl | ENDF/B |  | None<br>SFR<br>PWR |
+| Library | Argument | Decay data and fission yields |
+|-|-|-|
+| ENDF/B | endf-b7.1<br>endf-b8.0<br>endf-b8.1 | own library by default |
+| JEFF | jeff-3.3<br>jeff-4.0 | own library by default |
+| JENDL | jendl-5.0 | own library by default |
+| TENDL | tendl-2015<br>tendl-2017<br>tendl-2019<br>tendl-2021<br>tendl-2023<br>tendl-2025 | must be given |
 
 By default the decay data and neutron induced fission yields come from the same
 library as the neutron data. `--decay-data` and `--fission-yields` take them from
@@ -346,8 +346,8 @@ in series.
 
 | Script name | Description |
 |-|-|
-| convert_tendl_rand | Download random TENDL libraries from PSI and convert it to a HDF5 library for use with OpenMC. Only certain nuclides are available from PSI. This script generates a cross_sections_tendl.xml file with random TENDL evaluations plus a standard library located in 'OPENMC_CROSS_SECTIONS' |
-| sample_sandy | This scripts generates random (gaussian) evaluations of a nuclear data file following its covariance matrix using SANDY, and converts them to HDF5 for use in OpenMC. Script generates a cross_sections_sandy.xml file with the standard library plus the sampled evaluations. |
+| convert_tendl_rand | Downloads random TENDL evaluations from PSI and converts them to HDF5. Only certain nuclides are available. Writes a cross_sections_tendl.xml with the random evaluations added to the library in `OPENMC_CROSS_SECTIONS`. |
+| sample_sandy | Samples random (Gaussian) evaluations of a nuclear data file from its covariance matrix with SANDY and converts them to HDF5. Writes a cross_sections_sandy.xml with the sampled evaluations added to the standard library. |
 | make_compton | Downloads the Geant4 G4EMLOW 6.48 data and writes the Compton profiles OpenMC uses for photon transport to compton_profiles.h5 in the current directory. |
 | make_stopping_powers | Reads electron collision and radiative stopping powers for Z = 1 to 98 from NIST ESTAR and writes them to stopping_powers.h5 in the current directory, for OpenMC's thick-target bremsstrahlung approximation. |
 | generate_branching_ratios | Finds the branching ratios for the production of metastable states in the ENDF neutron files and collapses them with a multigroup neutron flux, writing a JSON file for add_branching_ratios. |
@@ -356,6 +356,7 @@ in series.
 | combine_libraries | Combines multiple cross_sections.xml files into a single cross_sections.xml, see [Combine libraries](#combine-libraries). |
 | remove_corrupt_h5 | Removes unreadable .h5 files from a library directory, for example after an interrupted generate or convert run, so that a rerun regenerates them. `--dry-run` only reports them and `--deep` also loads each neutron file with OpenMC. |
 | generate_serpent_fissq | Writes the fission Q values Serpent uses by default to a JSON file, from a directory of ENDF neutron files. |
+| generate_endf71_chain_casl | Downloads ENDF/B-VII.1 and writes the simplified 255 nuclide chain used in CASL-ORIGEN for the VERA depletion benchmarks. |
 
 # Testing
 
