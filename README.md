@@ -80,6 +80,37 @@ example `convert_library fendl-3.2c`.
 `generate_library` downloads a library's ENDF files and processes them with NJOY,
 for example `generate_library tendl-2025`.
 
+`convert_library` starts from ACE files that the library's distributors have
+already processed, usually with NJOY, so it only translates them to HDF5 and the
+temperatures and processing choices are theirs. `generate_library` starts from
+the evaluated ENDF files and runs NJOY itself, through OpenMC's
+`IncidentNeutron.from_njoy` and `ThermalScattering.from_njoy`, so you choose the
+temperatures. For each neutron evaluation NJOY runs:
+
+| NJOY module | What it does |
+|-|-|
+| RECONR | Reconstructs pointwise cross sections from the resonance parameters, to within 0.1% |
+| BROADR | Doppler broadens the cross sections to each temperature in `--temperatures` |
+| HEATR | Calculates the heating (KERMA) and damage energy, twice: with photons depositing their energy locally and with photons carrying it away |
+| GASPR | Adds the hydrogen and helium gas production cross sections |
+| PURR | Makes the probability tables for the unresolved resonance range |
+| ACER | Writes an ACE file at each temperature, which OpenMC reads and writes to HDF5 |
+
+On top of what an ACE file holds, the generated HDF5 files also contain:
+- the 0 K elastic scattering cross section from RECONR, which OpenMC uses for
+  resonance elastic scattering;
+- the fission energy release data (MF=1, MT=458) from the ENDF file;
+- both heating numbers, so OpenMC can tally heating with or without local photon
+  deposition.
+
+For thermal scattering, THERMR calculates the S(a,b) tables from the ENDF thermal
+scattering sublibrary at the evaluation's own temperatures, and ACER writes them
+out. Photon data are read from the ENDF photoatomic and atomic relaxation files
+by OpenMC directly, without NJOY, in both `convert_library` and
+`generate_library`. Running NJOY takes far longer than converting, from minutes
+to hours depending on the library, the number of temperatures and the number of
+CPU cores.
+
 | Library | Argument | Neutron temperatures (K) |
 |-|-|-|
 | CENDL | cendl-3.1 (n)<br>cendl-3.2 (n) | 293.6 |
