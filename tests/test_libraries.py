@@ -4,7 +4,6 @@ from pathlib import Path
 
 import pytest
 
-from openmc_data import libraries
 from openmc_data.libraries import ALL, available, join, split
 from openmc_data.urls import all_release_details
 from openmc_data.urls_chain import all_decay_release_details
@@ -19,7 +18,9 @@ REGISTRIES = {
     "urls_xml": all_chain_release_details,
     "urls_jeff": {"jeff": jeff_endf_details},
 }
-DEPLETION = Path(libraries.__file__).parent / "depletion"
+# The chain files are tracked in the repository and served from main, but are
+# left out of the installed package, so they are looked for in the checkout.
+DEPLETION = Path(__file__).parents[1] / "src" / "openmc_data" / "depletion"
 
 
 @pytest.mark.parametrize("name", REGISTRIES)
