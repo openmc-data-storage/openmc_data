@@ -32,7 +32,11 @@ def test_release_accepted_by_library_generator(choice):
         (["endf-b8.1"], "endf", ["--release", "b8.1"]),
         (["jeff-4.0", "-d", "out.xml"], "jeff", ["--release", "4.0", "-d", "out.xml"]),
         (["jendl-5.0"], "jendl", ["--release", "5.0"]),
-        (["tendl-2023", "--lib", "endf80"], "tendl", ["--release", "2023", "--lib", "endf80"]),
+        (
+            ["tendl-2023", "--decay-data-lib", "endf-b8.0"],
+            "tendl",
+            ["--release", "2023", "--decay-data-lib", "endf-b8.0"],
+        ),
     ],
 )
 def test_dispatches_to_library_generator(monkeypatch, argv, library, expected):

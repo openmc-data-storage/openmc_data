@@ -161,9 +161,9 @@ JENDL-5.0 or TENDL, so its FNS chain splits fewer channels. The JENDL-5.0 chains
 are larger because its decay sublibrary holds more, and more detailed, decay
 radiation spectra.
 
-All the TENDL chains are made with `generate_chain tendl-<release> --lib endf80`,
-using decay data and neutron induced fission yields from ENDF/B-VIII.0, so the
-releases can be compared against one another.
+All the TENDL chains are made with `generate_chain` using decay data and neutron
+induced fission yields from ENDF/B-VIII.0, so the releases can be compared
+against one another.
 
 ### Generate chain files
 
@@ -179,8 +179,9 @@ releases can be compared against one another.
 |generate_serpent_fissq | |  |  |
 |generate_endf71_chain_casl | ENDF/B |  | None<br>SFR<br>PWR |
 
-TENDL has no decay or fission yield sublibraries, so these are taken from JEFF
-3.3 by default or from ENDF/B-VIII.0 with `--lib endf80`.
+TENDL has no decay or fission yield sublibraries, so these are borrowed from
+another library. `--decay-data-lib` and `--fission-yields-lib` each take
+`jeff-3.3` (the default) or `endf-b8.0`.
 
 The generate scripts write the chain without branching ratios (None). SFR and
 PWR are added with `add_branching_ratios` and the bundled
@@ -242,7 +243,7 @@ and `branching_ratios_sfr.json` files, so it can be applied to a chain file with
 
 ```bash
 # downloads the ENDF files and makes a chain file from them
-generate_chain tendl-2017 --lib endf80
+generate_chain tendl-2017 --decay-data-lib endf-b8.0 --fission-yields-lib endf-b8.0
 
 # collapses the isomeric production data with a fusion neutron source spectrum
 # taken from the IAEA CoNDERC FNS benchmark

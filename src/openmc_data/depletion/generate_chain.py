@@ -23,17 +23,21 @@ CHOICES = [
 EPILOG = """\
 further options, passed after the library:
   all    -d, --destination FILE  filename of the chain file written, by default
-                                chain_{library}_{release}.xml, with _{lib}
-                                added for tendl
-  tendl  --lib {jeff33,endf80}  library for the decay data and fission yields
-                                (default jeff33)
+                                chain_{library}_{release}.xml, with the decay
+                                and fission yield libraries added for tendl
+  tendl  --decay-data-lib {jeff-3.3,endf-b8.0}
+                                library to take the decay data from
+                                (default jeff-3.3)
+         --fission-yields-lib {jeff-3.3,endf-b8.0}
+                                library to take the neutron induced fission
+                                yields from (default jeff-3.3)
   jendl  --neutron PATH [PATH ...], --decay PATH [PATH ...], --fpy PATH [PATH ...]
                                 use local ENDF files instead of downloading them
 
 examples:
   generate_chain endf-b8.1
   generate_chain jeff-4.0 -d my_chain.xml
-  generate_chain tendl-2023 --lib endf80
+  generate_chain tendl-2023 --decay-data-lib endf-b8.0 --fission-yields-lib endf-b8.0
 """
 
 
