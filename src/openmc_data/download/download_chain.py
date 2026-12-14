@@ -37,11 +37,11 @@ parser.add_argument(
 parser.add_argument(
     "-r",
     "--release",
-    choices=["b7.1", "b8.0", "b8.1", "2017", "2019", "2025", "4.0", "5.0"],
+    choices=["b7.1", "b8.0", "b8.1", "2017", "2019", "2023", "2025", "4.0", "5.0"],
     default="2019",
     help="The nuclear data library release version. The currently supported "
-         "options are b7.1, b8.0 and b8.1 for endf, 2017, 2019 and 2025 for "
-         "tendl, 4.0 for jeff and 5.0 for jendl.",
+         "options are b7.1, b8.0 and b8.1 for endf, 2017, 2019, 2023 and 2025 "
+         "for tendl, 4.0 for jeff and 5.0 for jendl.",
 )
 parser.add_argument(
     "-l",

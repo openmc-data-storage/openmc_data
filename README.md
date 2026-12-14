@@ -142,7 +142,7 @@ loads. `openmc.data.DataLibrary` drops comments when it rewrites a file.
 |download_chain | JEFF | 4.0 | None<br>SFR<br>PWR<br>FNS |
 |download_chain | JENDL | 5.0 | None<br>SFR<br>PWR<br>FNS |
 |download_chain | TENDL | 2017<br>2019 | None<br>SFR<br>PWR<br>FNS<br>FNS-ORIGEN |
-|download_chain | TENDL | 2025 | None<br>SFR<br>PWR<br>FNS |
+|download_chain | TENDL | 2023<br>2025 | None<br>SFR<br>PWR<br>FNS |
 
 The JEFF-4.0 and JENDL-5.0 chains are made with `generate_jeff_chain` and
 `generate_jendl_chain` and take their neutron, decay and fission yield data from

@@ -176,6 +176,28 @@ all_chain_release_details = {
                 }
             }
         },
+        "2023": {
+            "None": {
+                "chain": {
+                    "url": "https://github.com/openmc-data-storage/openmc_data/raw/main/src/openmc_data/depletion/chain_tendl_2023_endf80.xml"
+                }
+            },
+            "SFR": {
+                "chain": {
+                    "url": "https://github.com/openmc-data-storage/openmc_data/raw/main/src/openmc_data/depletion/chain_tendl_2023_endf80_sfr.xml"
+                }
+            },
+            "PWR": {
+                "chain": {
+                    "url": "https://github.com/openmc-data-storage/openmc_data/raw/main/src/openmc_data/depletion/chain_tendl_2023_endf80_pwr.xml"
+                }
+            },
+            "FNS": {
+                "chain": {
+                    "url": "https://github.com/openmc-data-storage/openmc_data/raw/main/src/openmc_data/depletion/chain_tendl_2023_endf80_fns.xml"
+                }
+            }
+        },
         "2025": {
             "None": {
                 "chain": {
