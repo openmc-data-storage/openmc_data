@@ -111,7 +111,7 @@ def test_process_thermal_uses_the_given_name(monkeypatch, tmp_path):
     class Data:
         name = "c_H_in_C7H8_solid"   # the fuzzy match for C in liquid toluene
         def export_to_hdf5(self, path, mode, libver):
-            calls["path"] = path
+            Path(path).write_text("thermal data")
 
     def from_njoy(neutron, thermal, **kwargs):
         calls["kwargs"] = kwargs
@@ -120,7 +120,7 @@ def test_process_thermal_uses_the_given_name(monkeypatch, tmp_path):
     monkeypatch.setattr(utils.openmc.data.ThermalScattering, "from_njoy", from_njoy)
     utils.process_thermal("n.dat", "tsl.dat", tmp_path, "latest", "c_C_in_C7H8_liquid")
     assert calls["kwargs"] == {"table_name": "tolliq", "zaids": [6000, 6012, 6013], "nmix": 1}
-    assert calls["path"] == tmp_path / "c_C_in_C7H8_liquid.h5"
+    assert [p.name for p in tmp_path.iterdir()] == ["c_C_in_C7H8_liquid.h5"]
 
 
 def test_thermal_alone_also_fetches_the_neutron_evaluations(monkeypatch, tmp_path):
