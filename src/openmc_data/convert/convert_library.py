@@ -10,7 +10,7 @@ from openmc_data.entry_point import make_main
 LIBRARIES = {
     "endf": ("openmc_data.convert.convert_endf", ("b7.1",), False),
     "fendl": ("openmc_data.convert.convert_fendl",
-              ("3.2c", "3.2b", "3.2a", "3.2", "3.1d", "3.1a", "3.1", "3.0", "2.1"), True),
+              ("3.2c", "3.2b", "3.2a", "3.2", "3.1d", "3.1", "3.0", "2.1"), True),
     "jeff": ("openmc_data.convert.convert_jeff", ("3.2", "3.3", "4.0"), True),
     "tendl": ("openmc_data.convert.convert_tendl", ("2015", "2017", "2019", "2021"), True),
 }

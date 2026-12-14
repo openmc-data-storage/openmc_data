@@ -91,7 +91,7 @@ example `convert_library fendl-3.2c`.
 | Library | Argument | Neutron temperatures (K) |
 |-|-|-|
 | ENDF/B | endf-b7.1 (n, g, s(a,b)) | 293.6 |
-| FENDL | fendl-3.2c (n, g)<br>fendl-3.2b (n, g)<br>fendl-3.2a (n, g)<br>fendl-3.2 (n, g)<br>fendl-3.1d (n, g)<br>fendl-3.1a (n, g)<br>fendl-3.1 (n, g)<br>fendl-3.0 (n, g)<br>fendl-2.1 (n, g) | 3.2c, 3.2b, 3.2a, 3.2: 293.6<br>3.1d, 3.1a, 3.1, 3.0, 2.1: 300 |
+| FENDL | fendl-3.2c (n, g)<br>fendl-3.2b (n, g)<br>fendl-3.2a (n, g)<br>fendl-3.2 (n, g)<br>fendl-3.1d (n, g)<br>fendl-3.1 (n, g)<br>fendl-3.0 (n, g)<br>fendl-2.1 (n, g) | 3.2c, 3.2b, 3.2a, 3.2: 293.6<br>3.1d, 3.1, 3.0, 2.1: 300 |
 | JEFF | jeff-3.2 (n, s(a,b))<br>jeff-3.3 (n, s(a,b))<br>jeff-4.0 (n, s(a,b)) | 3.2: 293, 300, 400, 500, 600, 700, 800, 900, 1000, 1200, 1500, 1800<br>3.3: 293, 600, 900, 1200, 1500, 1800<br>4.0: 0.1, 293, 300, 600, 900, 1200, 1500, 1800<br>(all by default; select with `-t`) |
 | TENDL | tendl-2015 (n)<br>tendl-2017 (n)<br>tendl-2019 (n)<br>tendl-2021 (n) | 2015: 293.16<br>2017, 2019, 2021: 293.6 |
 
@@ -104,7 +104,7 @@ for example `generate_library tendl-2025`.
 |-|-|-|
 | CENDL | cendl-3.1 (n)<br>cendl-3.2 (n) | 293.6 |
 | ENDF/B | endf-b7.1 (n, g, s(a,b))<br>endf-b8.0 (n, g, s(a,b))<br>endf-b8.1 (n, g, s(a,b)) | 250, 293.6, 600, 900, 1200, 2500<br>(default; change with `--temperatures`) |
-| FENDL | fendl-3.2c (n)<br>fendl-3.2b (n)<br>fendl-3.2a (n)<br>fendl-3.2 (n)<br>fendl-3.1d (n)<br>fendl-3.1a (n)<br>fendl-3.0 (n) | 293.6 |
+| FENDL | fendl-3.2c (n)<br>fendl-3.2b (n)<br>fendl-3.2a (n)<br>fendl-3.2 (n)<br>fendl-3.1d (n)<br>fendl-3.1 (n)<br>fendl-3.0 (n) | 293.6 |
 | JEFF | jeff-3.3\* (n, s(a,b))<br>jeff-4.0 (n, s(a,b)) | 250, 293.6, 600, 900, 1200, 2500<br>(default; change with `--temperatures`) |
 | JENDL | jendl-4.0 (n)<br>jendl-5.0 (n, g, s(a,b)) | 250, 293.6, 600, 900, 1200, 2500<br>(default; change with `--temperatures`) |
 | TENDL | tendl-2023 (n)<br>tendl-2025 (n) | 293.6 |
