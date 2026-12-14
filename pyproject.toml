@@ -69,13 +69,10 @@ generate_library = "openmc_data.generate.generate_library:main"
 download_library = "openmc_data.download.download_library:main"
 
 generate_chain = "openmc_data.depletion.generate_chain:main"
-generate_endf71_chain_casl = "openmc_data.depletion.generate_endf71_chain_casl:main"
 generate_serpent_fissq = "openmc_data.depletion.generate_serpent_fissq:main"
 generate_branching_ratios = "openmc_data.depletion.generate_branching_ratios:main"
 
 convert_tendl_rand = "openmc_data.other.convert_tendl_rand:main"
-make_compton = "openmc_data.other.make_compton:main"
-make_stopping_powers = "openmc_data.other.make_stopping_powers:main"
 add_branching_ratios = "openmc_data.depletion.add_branching_ratios:main"
 combine_libraries = "openmc_data.other.combine_libraries:main"
 remove_corrupt_h5 = "openmc_data.other.remove_corrupt_h5:main"

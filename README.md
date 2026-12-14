@@ -348,15 +348,12 @@ in series.
 |-|-|
 | convert_tendl_rand | Downloads random TENDL evaluations from PSI and converts them to HDF5. Only certain nuclides are available. Writes a cross_sections_tendl.xml with the random evaluations added to the library in `OPENMC_CROSS_SECTIONS`. |
 | sample_sandy | Samples random (Gaussian) evaluations of a nuclear data file from its covariance matrix with SANDY and converts them to HDF5. Writes a cross_sections_sandy.xml with the sampled evaluations added to the standard library. |
-| make_compton | Downloads the Geant4 G4EMLOW 6.48 data and writes the Compton profiles OpenMC uses for photon transport to compton_profiles.h5 in the current directory. |
-| make_stopping_powers | Reads electron collision and radiative stopping powers for Z = 1 to 98 from NIST ESTAR and writes them to stopping_powers.h5 in the current directory, for OpenMC's thick-target bremsstrahlung approximation. |
 | generate_branching_ratios | Finds the branching ratios for the production of metastable states in the ENDF neutron files and collapses them with a multigroup neutron flux, writing a JSON file for add_branching_ratios. |
 | add_branching_ratios | Adds branching ratios to a preexisting chain file, for any reaction present in the JSON file provided. |
 | reduce_chain | Removes nuclides with half lives shorter than a given value (in seconds, `-hl`) from a chain file. |
 | combine_libraries | Combines multiple cross_sections.xml files into a single cross_sections.xml, see [Combine libraries](#combine-libraries). |
 | remove_corrupt_h5 | Removes unreadable .h5 files from a library directory, for example after an interrupted generate or convert run, so that a rerun regenerates them. `--dry-run` only reports them and `--deep` also loads each neutron file with OpenMC. |
 | generate_serpent_fissq | Writes the fission Q values Serpent uses by default to a JSON file, from a directory of ENDF neutron files. |
-| generate_endf71_chain_casl | Downloads ENDF/B-VII.1 and writes the simplified 255 nuclide chain used in CASL-ORIGEN for the VERA depletion benchmarks. |
 
 # Testing
 

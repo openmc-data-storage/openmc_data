@@ -65,14 +65,11 @@ jobs:
         run: |
           combine_libraries --help
           convert_tendl_rand --help
-          # make_compton --help commented out as the script needs adapting
-          # make_stopping_powers --help commented out as the script needs adapting
           sample_sandy --help
 
       - name: Test depletion scripts exist
         run: |
           add_branching_ratios --help
-          generate_endf71_chain_casl --help
           generate_chain --help
           generate_serpent_fissq --help
           reduce_chain --help
