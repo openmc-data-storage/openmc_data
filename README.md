@@ -1,4 +1,4 @@
-[![test_urls](https://github.com/shimwell/data/actions/workflows/test_urls.yml/badge.svg)](https://github.com/shimwell/data/actions/workflows/test_urls.yml)
+[![test_urls](https://github.com/openmc-data-storage/openmc_data/actions/workflows/test_urls.yml/badge.svg)](https://github.com/openmc-data-storage/openmc_data/actions/workflows/test_urls.yml)
 [![test_package](https://github.com/openmc-data-storage/openmc_data/actions/workflows/test_package.yml/badge.svg)](https://github.com/openmc-data-storage/openmc_data/actions/workflows/test_package.yml)
 [![test_convert_scripts](https://github.com/openmc-data-storage/openmc_data/actions/workflows/test_processing.yml/badge.svg)](https://github.com/openmc-data-storage/openmc_data/actions/workflows/test_processing.yml)
 
@@ -54,16 +54,6 @@ for neutron data; thermal scattering data keep the evaluation's own temperatures
 | download_endf | ENDF/B | b7.1<br>b8.0<br>b8.1 | 250, 293.6, 600, 900, 1200, 2500 |
 | download_jeff | JEFF | 3.3<br>4.0 | 250, 293.6, 600, 900, 1200, 2500 |
 | download_tendl | TENDL | 2019<br>2021  | 293.6 |
-
-<!-- | Script name | Library | Release | Download available | Downloads ACE files and convert to HDF5 | Downloads ENDF files and convert to HDF5 | Convert local ACE files |
-|-|-|-|-|-|-|-|
-|generate_cendl| CENDL | 3.1<br>3.2 |  |  | :heavy_check_mark: |  |
-|generate_endf| ENDF/B | b7.1 | [openmc.org](https://anl.box.com/shared/static/9igk353zpy8fn9ttvtrqgzvw1vtejoz6.xz) |  | :heavy_check_mark: |  |
-|convert_endf| ENDF/B | b7.1 | [openmc.org](https://anl.box.com/shared/static/9igk353zpy8fn9ttvtrqgzvw1vtejoz6.xz) | :heavy_check_mark: | :heavy_check_mark: |  |
-|generate_endf| ENDF/B | b8.0 | [openmc.org](https://anl.box.com/shared/static/uhbxlrx7hvxqw27psymfbhi7bx7s6u6a.xz) |  | :heavy_check_mark: |  |
-|convert_fendl| FENDL | 2.1<br>3.0<br>3.1a<br>3.1d<br>3.2 | [openmc.org 3.2](https://anl.box.com/shared/static/3cb7jetw7tmxaw6nvn77x6c578jnm2ey.xz) | :heavy_check_mark: |  |  |
-|generate_jendl| JENDL | 4.0 |  |  | :heavy_check_mark: |  |
-|convert_tendl| TENDL | 2015<br>2017<br>2019<br>2021|  | :heavy_check_mark: |  |  | -->
 
 ### Convert cross sections
 
@@ -136,7 +126,9 @@ loads. `openmc.data.DataLibrary` drops comments when it rewrites a file.
 ### Download chain files
 
 `download_chain` takes the library and release of the chain's neutron data as
-one argument, for example `download_chain tendl-2023 -b FNS`.
+one argument, for example `download_chain tendl-2023 -b FNS`. Without `-b` it
+downloads the FNS chain, so give `-b None`, `-b SFR` or `-b PWR` for the ENDF/B
+VII.1 and VIII.0 chains, which have no FNS option.
 
 | Script name | Library | Argument | Branching options|
 |-|-|-|-|
@@ -185,7 +177,6 @@ against one another.
 |generate_chain | JEFF | jeff-3.3<br>jeff-4.0 | None<br>SFR<br>PWR<br>FNS |
 |generate_chain | JENDL | jendl-5.0 | None<br>SFR<br>PWR<br>FNS |
 |generate_chain | TENDL | tendl-2015<br>tendl-2017<br>tendl-2019<br>tendl-2021<br>tendl-2023<br>tendl-2025 | None<br>SFR<br>PWR<br>FNS |
-|generate_serpent_fissq | |  |  |
 |generate_endf71_chain_casl | ENDF/B |  | None<br>SFR<br>PWR |
 
 By default the decay data and neutron induced fission yields come from the same
@@ -204,18 +195,11 @@ generate_chain jendl-5.0 --decay-data-lib endf-b8.1
 generate_chain tendl-2023 --decay-data-lib endf-b8.0 --fission-yields-lib endf-b8.0
 ```
 
-The generate scripts write the chain without branching ratios (None). SFR and
+`generate_chain` writes the chain without branching ratios (None). SFR and
 PWR are added with `add_branching_ratios` and the bundled
 `branching_ratios_sfr.json` and `branching_ratios_pwr.json`. FNS branching ratios
 are made from the library's own isomeric production data with
 `generate_branching_ratios` and added with `add_branching_ratios`, as shown below.
-
-<!-- | Sctipt name | Library | Release | Download available | Download ENDF files and generates XML chain files |
-|-|-|-|-|-|
-|generate_endf71_chain_casl|ENDF/B|-|[https://github.com/openmc-dev/data/tree/master/depletion](https://github.com/openmc-dev/data/tree/master/depletion)|:heavy_check_mark:|
-|generate_endf_chain|ENDF/B|-|[https://github.com/openmc-dev/data/tree/master/depletion](https://github.com/openmc-dev/data/tree/master/depletion)|:heavy_check_mark:|
-|generate_serpent_fissq|-|-|[https://github.com/openmc-dev/data/tree/master/depletion](https://github.com/openmc-dev/data/tree/master/depletion)|:heavy_check_mark:|
-|generate_tendl_chain|TENDL|2019<br>2021|[https://github.com/openmc-dev/data/tree/master/depletion](https://github.com/openmc-dev/data/tree/master/depletion)|:heavy_check_mark:| -->
 
 ### Branching ratios for metastable states
 
@@ -308,12 +292,14 @@ in series.
 |-|-|
 | convert_tendl_rand | Download random TENDL libraries from PSI and convert it to a HDF5 library for use with OpenMC. Only certain nuclides are available from PSI. This script generates a cross_sections_tendl.xml file with random TENDL evaluations plus a standard library located in 'OPENMC_CROSS_SECTIONS' |
 | sample_sandy | This scripts generates random (gaussian) evaluations of a nuclear data file following its covariance matrix using SANDY, and converts them to HDF5 for use in OpenMC. Script generates a cross_sections_sandy.xml file with the standard library plus the sampled evaluations. |
-| make_compton | |
-| make_stopping_powers | |
+| make_compton | Downloads the Geant4 G4EMLOW 6.48 data and writes the Compton profiles OpenMC uses for photon transport to compton_profiles.h5 in the current directory. |
+| make_stopping_powers | Reads electron collision and radiative stopping powers for Z = 1 to 98 from NIST ESTAR and writes them to stopping_powers.h5 in the current directory, for OpenMC's thick-target bremsstrahlung approximation. |
 | generate_branching_ratios | Finds the branching ratios for the production of metastable states in the ENDF neutron files and collapses them with a multigroup neutron flux, writing a JSON file for add_branching_ratios. |
 | add_branching_ratios | Adds branching ratios to a preexisting chain file, for any reaction present in the JSON file provided. |
-| reduce_chain | |
-| combine_libraries | Combines multiple cross_section.xml files into a single cross_section.xml. |
+| reduce_chain | Removes nuclides with half lives shorter than a given value (in seconds, `-hl`) from a chain file. |
+| combine_libraries | Combines multiple cross_sections.xml files into a single cross_sections.xml, see [Combine libraries](#combine-libraries). |
+| remove_corrupt_h5 | Removes unreadable .h5 files from a library directory, for example after an interrupted generate or convert run, so that a rerun regenerates them. `--dry-run` only reports them and `--deep` also loads each neutron file with OpenMC. |
+| generate_serpent_fissq | Writes the fission Q values Serpent uses by default to a JSON file, from a directory of ENDF neutron files. |
 
 # Testing
 
@@ -334,11 +320,14 @@ URL jobs. Live URL checks run nightly or manually in a separate job of that same
 workflow. Full, multi-GB processing runs only through the required script choice
 in the manual [test_processing.yml](.github/workflows/test_processing.yml) workflow.
 
-Exactly one URL is explicitly **not tested over HTTP** because of its Cloudflare
+One URL is explicitly **not tested over HTTP** because of its Cloudflare
 challenge:
 <https://nds.iaea.org/fendl/data/neutron/fendl-FENDL-3.2c-neutron-endf.zip>.
-Its syntax is still checked offline. Other HTTP errors, including IAEA and
-Cloudflare 403 responses, remain failures, not skips or expected failures.
+URLs on wwwndc.jaea.go.jp (JENDL) are skipped when the host answers with a web
+page instead of the file, as it does for scripted requests; those files have to
+be downloaded in a browser. The syntax of every URL is still checked offline.
+Other HTTP errors, including IAEA and Cloudflare 403 responses, remain failures,
+not skips or expected failures.
 Nightly/manual external health checks may remain red until blocked IAEA and
 obsolete OECD URLs are restored; passing offline checks does not establish that
 downloads are available.
