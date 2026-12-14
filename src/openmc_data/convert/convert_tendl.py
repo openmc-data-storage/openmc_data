@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 
 """
-Download TENDL 2019/2017/2015 ACE files from PSI and
+Download TENDL 2015, 2017, 2019 or 2021 ACE files from Imperial College and
 convert them to HDF5 libraries for use with OpenMC.
 """
 
