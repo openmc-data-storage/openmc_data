@@ -11,45 +11,47 @@ from openmc_data.utils import apply_updates, download, extract
 from openmc_data import all_decay_release_details
 
 
-# Parse command line arguments
-parser = argparse.ArgumentParser(prog="generate_jeff_chain",
-    description="Generates a OpenMC chain file from JENDL nuclear data files",
-)
-parser.add_argument('-r', '--release', choices=['5.0'],
-                    default='5.0', help="The nuclear data library release "
-                    "version. The only currently supported option is 5.0.")
-parser.add_argument(
-    "-d",
-    "--destination",
-    type=Path,
-    default=None,
-    help="filename of the chain file xml file produced. If left as None then "
-    "the filename will follow this format 'chain_jendl_{release}.xml'",
-)
-parser.add_argument(
-    "--neutron",
-    type=Path,
-    default=[],
-    nargs="+",
-    help="Path to neutron endf files, if not provided, neutron files will be downloaded.",
-)
-parser.add_argument(
-    "--decay",
-    type=Path,
-    default=[],
-    nargs="+",
-    help="Path to decay data files, if not provided, decay files will be downloaded.",
-)
-parser.add_argument(
-    "--fpy",
-    type=Path,
-    default=[],
-    nargs="+",
-    help="Path to neutron fission product yield files, if not provided, fission yield files will be downloaded.",
-)
-args = parser.parse_args()
+def parse_args(argv=None):
+    parser = argparse.ArgumentParser(prog="generate_jendl_chain",
+        description="Generates a OpenMC chain file from JENDL nuclear data files",
+    )
+    parser.add_argument('-r', '--release', choices=['5.0'],
+                        default='5.0', help="The nuclear data library release "
+                        "version. The only currently supported option is 5.0.")
+    parser.add_argument(
+        "-d",
+        "--destination",
+        type=Path,
+        default=None,
+        help="filename of the chain file xml file produced. If left as None then "
+        "the filename will follow this format 'chain_jendl_{release}.xml'",
+    )
+    parser.add_argument(
+        "--neutron",
+        type=Path,
+        default=[],
+        nargs="+",
+        help="Path to neutron endf files, if not provided, neutron files will be downloaded.",
+    )
+    parser.add_argument(
+        "--decay",
+        type=Path,
+        default=[],
+        nargs="+",
+        help="Path to decay data files, if not provided, decay files will be downloaded.",
+    )
+    parser.add_argument(
+        "--fpy",
+        type=Path,
+        default=[],
+        nargs="+",
+        help="Path to neutron fission product yield files, if not provided, fission yield files will be downloaded.",
+    )
+    return parser.parse_args(argv)
 
-def main():
+
+def main(argv=None):
+    args = parse_args(argv)
 
     library_name = 'jendl'
 

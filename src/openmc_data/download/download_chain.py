@@ -67,7 +67,7 @@ parser.add_argument(
          "The jeff and jendl chains use only their own library. The tendl "
          "chains use decay data and neutron induced fission yields "
          "from ENDF/B-VIII.0. There is an option to use JEFF 3.3 if you "
-         "generate your own chain file with the generate_tendl_chain command "
+         "generate your own chain file with the generate_chain command "
          "line tool.",
 )
 

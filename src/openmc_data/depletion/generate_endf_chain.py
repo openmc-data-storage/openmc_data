@@ -10,26 +10,27 @@ from openmc_data.utils import download, extract
 from openmc_data import all_decay_release_details
 
 
-# Parse command line arguments
-parser = argparse.ArgumentParser(prog="generate_endf_chain",
+def parse_args(argv=None):
+    parser = argparse.ArgumentParser(prog="generate_endf_chain",
     description="Generates a OpenMC chain file from ENDF nuclear data files",
 )
-parser.add_argument('-r', '--release', choices=['b7.1', 'b8.0', 'b8.1'],
-                    default='b8.1', help="The nuclear data library release "
-                    "version. The currently supported options are b7.1, b8.0, "
-                    "b8.1")
-parser.add_argument(
-    "-d",
-    "--destination",
-    type=Path,
-    default=None,
-    help="filename of the chain file xml file produced. If left as None then "
-    "the filename will follow this format 'chain_endf_{release}.xml'",
-)
-args = parser.parse_args()
+    parser.add_argument('-r', '--release', choices=['b7.1', 'b8.0', 'b8.1'],
+                        default='b8.1', help="The nuclear data library release "
+                        "version. The currently supported options are b7.1, b8.0, "
+                        "b8.1")
+    parser.add_argument(
+        "-d",
+        "--destination",
+        type=Path,
+        default=None,
+        help="filename of the chain file xml file produced. If left as None then "
+        "the filename will follow this format 'chain_endf_{release}.xml'",
+    )
+    return parser.parse_args(argv)
 
 
-def main():
+def main(argv=None):
+    args = parse_args(argv)
 
     library_name = 'endf'
 

@@ -17,42 +17,42 @@ import openmc.deplete as dep
 from openmc_data.utils import download, extract
 from openmc_data import all_decay_release_details
 
-# Parse command line arguments
-parser = argparse.ArgumentParser(prog="generate_tendl_chain",
-    description="Generates a OpenMC chain file from TENDL nuclear data files",
-)
-parser.add_argument(
-    "--lib",
-    choices=("jeff33", "endf80"),
-    default="jeff33",
-    help="Library to use for decay and fission product yields",
-)
-parser.add_argument(
-    "-r",
-    "--release",
-    choices=["2015", "2017", "2019", "2021", "2023", "2025"],
-    default="2021",
-    help="The nuclear data library release "
-    "version. The currently supported options are 2015, 2017, 2019, "
-    "2021, 2023, and 2025.",
-)
-parser.add_argument(
-    "-d",
-    "--destination",
-    type=Path,
-    default=None,
-    help="filename of the chain file xml file produced. If left as None then "
-    "the filename will follow this format 'chain_tendl_{release}_{lib}.xml'",
-)
-parser.add_argument("--extract", action="store_true", help="Extract tar/zip files")
-parser.add_argument(
-    "--no-extract",
-    dest="extract",
-    action="store_false",
-    help="Do not extract tar/zip files",
-)
-parser.set_defaults(extract=True)
-args = parser.parse_args()
+def parse_args(argv=None):
+    parser = argparse.ArgumentParser(prog="generate_tendl_chain",
+        description="Generates a OpenMC chain file from TENDL nuclear data files",
+    )
+    parser.add_argument(
+        "--lib",
+        choices=("jeff33", "endf80"),
+        default="jeff33",
+        help="Library to use for decay and fission product yields",
+    )
+    parser.add_argument(
+        "-r",
+        "--release",
+        choices=["2015", "2017", "2019", "2021", "2023", "2025"],
+        default="2021",
+        help="The nuclear data library release "
+        "version. The currently supported options are 2015, 2017, 2019, "
+        "2021, 2023, and 2025.",
+    )
+    parser.add_argument(
+        "-d",
+        "--destination",
+        type=Path,
+        default=None,
+        help="filename of the chain file xml file produced. If left as None then "
+        "the filename will follow this format 'chain_tendl_{release}_{lib}.xml'",
+    )
+    parser.add_argument("--extract", action="store_true", help="Extract tar/zip files")
+    parser.add_argument(
+        "--no-extract",
+        dest="extract",
+        action="store_false",
+        help="Do not extract tar/zip files",
+    )
+    parser.set_defaults(extract=True)
+    return parser.parse_args(argv)
 
 
 def fix_jeff33_nfy(path):
@@ -68,7 +68,8 @@ def fix_jeff33_nfy(path):
     return new_path
 
 
-def main():
+def main(argv=None):
+    args = parse_args(argv)
 
     library_name = "tendl"
 
