@@ -33,16 +33,16 @@ def parse_args(argv=None):
     return parser.parse_args(argv)
 
 
-def update_chain(chain_in, branching_ratios, chain_out):
-    """Apply branching ratios to a chain file and write the result.
+def apply_branching_ratios(chain, branching_ratios):
+    """Apply branching ratios to an openmc.deplete.Chain in place.
 
     branching_ratios is a JSON file of {reaction: {parent: {product: ratio}}},
     or "SFR" or "PWR" for the bundled (n,gamma) ratios. A reaction that none of
     the chain's nuclides can take, for example ratios made for a different
     library, is skipped and reported rather than stopping the whole run.
-    """
-    chain = openmc.deplete.Chain.from_xml(chain_in)
 
+    Returns the reactions applied and messages for those skipped.
+    """
     if str(branching_ratios).lower() == "sfr":
         branching_ratios = Path(__file__).parent / "branching_ratios_sfr.json"
     elif str(branching_ratios).lower() == "pwr":
@@ -65,7 +65,14 @@ def update_chain(chain_in, branching_ratios, chain_out):
     print(f"Applied branching ratios for {len(applied)} reactions")
     for message in skipped:
         print(f"  skipped {message}")
+    return applied, skipped
 
+
+def update_chain(chain_in, branching_ratios, chain_out):
+    """Apply branching ratios to a chain file and write the result, see
+    apply_branching_ratios."""
+    chain = openmc.deplete.Chain.from_xml(chain_in)
+    applied, skipped = apply_branching_ratios(chain, branching_ratios)
     chain.export_to_xml(chain_out)
     print(f"written {chain_out}")
     return applied, skipped

@@ -271,11 +271,23 @@ generate_chain jendl-5.0 --decay-data endf-b8.1
 generate_chain tendl-2023 --decay-data endf-b8.0 --fission-yields endf-b8.0
 ```
 
-`generate_chain` writes the chain without branching ratios (None). SFR and
-PWR are added with `add_branching_ratios` and the bundled
-`branching_ratios_sfr.json` and `branching_ratios_pwr.json`. FNS branching ratios
-are made from the library's own isomeric production data with
-`generate_branching_ratios` and added with `add_branching_ratios`, as shown below.
+`-b` applies branching ratios for the production of metastable states while the
+chain is made, and is added to the filename. `SFR` and `PWR` use the bundled
+`(n,gamma)` ratios, and a JSON file uses ratios made by
+`generate_branching_ratios`, for example for a fusion spectrum (see below):
+
+```bash
+# written to chain_n-endf-b8.1_decay-endf-b8.1_fy-endf-b8.1_pwr.xml
+generate_chain endf-b8.1 -b PWR
+```
+
+Without `-b` the chain has no branching ratios (None). `add_branching_ratios`
+applies them to a chain file you already have.
+
+Local ENDF files can be used in place of downloading any part of the data, with
+`--neutron-files`, `--decay-files` and `--fission-yields-files`. Each takes files
+or directories, and files holding many materials, such as the JEFF decay and
+fission yield tapes, are split into their materials.
 
 ### Branching ratios for metastable states
 
@@ -308,8 +320,9 @@ reactions matter most, and in the FNS chains `(n,gamma)` is only the fourth
 largest group behind `(n,na)`, `(n,3He)` and `(n,2n)`, so SFR and PWR leave out
 most of what an activation calculation needs.
 
-The JSON file written by `generate_branching_ratios` is in the same format as the `branching_ratios_pwr.json`
-and `branching_ratios_sfr.json` files, so it can be applied to a chain file with
+The JSON file written by `generate_branching_ratios` is in the same format as the
+`branching_ratios_pwr.json` and `branching_ratios_sfr.json` files, so it can be
+given to `generate_chain -b` or applied to an existing chain file with
 `add_branching_ratios`.
 
 ```bash
@@ -324,12 +337,17 @@ generate_branching_ratios \
     --chain chain_n-tendl-2017_decay-endf-b8.0_fy-endf-b8.0.xml \
     --decay endf-b8.0-endf/decay --decay-pattern '*.endf' \
     --jobs 20 \
-    -o branching_ratios_tendl_2017_fns.json
+    -o fns.json
 
-# adds the branching ratios to the chain file
+# makes the chain again with the branching ratios applied, reusing the files
+# downloaded by the first run, written to
+# chain_n-tendl-2017_decay-endf-b8.0_fy-endf-b8.0_fns.xml
+generate_chain tendl-2017 --decay-data endf-b8.0 --fission-yields endf-b8.0 -b fns.json
+
+# or applies them to the chain file already made
 add_branching_ratios \
     -i chain_n-tendl-2017_decay-endf-b8.0_fy-endf-b8.0.xml \
-    -b branching_ratios_tendl_2017_fns.json \
+    -b fns.json \
     -o chain_n-tendl-2017_decay-endf-b8.0_fy-endf-b8.0_fns.xml
 ```
 

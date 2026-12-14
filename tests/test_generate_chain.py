@@ -152,3 +152,51 @@ def test_get_files_uses_library_directories(monkeypatch, tmp_path):
     fetch.return_value = []
     with pytest.raises(IOError):
         generate_chain.get_files("endf-b8.0", "decay")
+
+
+@pytest.mark.parametrize(
+    "branching, filename",
+    [
+        (["-b", "SFR"], "chain_n-endf-b8.1_decay-endf-b8.1_fy-endf-b8.1_sfr.xml"),
+        (["-b", "pwr"], "chain_n-endf-b8.1_decay-endf-b8.1_fy-endf-b8.1_pwr.xml"),
+        (["-b", "None"], "chain_n-endf-b8.1_decay-endf-b8.1_fy-endf-b8.1.xml"),
+        (["-b", "{json}"], "chain_n-endf-b8.1_decay-endf-b8.1_fy-endf-b8.1_fns.xml"),
+    ],
+)
+def test_branching_ratios_in_default_filename(tmp_path, branching, filename):
+    json_file = tmp_path / "fns.json"
+    json_file.write_text("{}")
+    branching = [str(json_file) if b == "{json}" else b for b in branching]
+    args = generate_chain.parse_args(["endf-b8.1", *branching])
+    assert generate_chain.default_filename(args) == filename
+
+
+def test_unknown_branching_ratios_rejected(tmp_path):
+    with pytest.raises(SystemExit):
+        generate_chain.parse_args(["endf-b8.1", "-b", str(tmp_path / "missing.json")])
+
+
+@pytest.mark.parametrize("branching, applied", [("None", False), ("PWR", True)])
+def test_branching_ratios_applied_before_writing(monkeypatch, tmp_path, branching, applied):
+    from openmc_data.depletion import add_branching_ratios
+    monkeypatch.chdir(tmp_path)
+    calls = []
+    from_endf = Mock()
+    monkeypatch.setattr(generate_chain, "get_files", lambda lib, sub: [f"{lib}/{sub}"])
+    monkeypatch.setattr(generate_chain.openmc.deplete.Chain, "from_endf", from_endf)
+    monkeypatch.setattr(add_branching_ratios, "apply_branching_ratios",
+                        lambda chain, ratios: calls.append((chain, ratios)))
+    generate_chain.main(["jeff-4.0", "-b", branching])
+    assert calls == ([(from_endf.return_value, "PWR")] if applied else [])
+    suffix = "_pwr" if applied else ""
+    from_endf.return_value.export_to_xml.assert_called_once_with(
+        f"chain_n-jeff-4.0_decay-jeff-4.0_fy-jeff-4.0{suffix}.xml")
+
+
+def test_directories_only_give_endf_files(tmp_path):
+    (tmp_path / "dec-001_H_003.endf").write_text(TAPE)
+    (tmp_path / "README.txt").write_text("ENDF/B decay sublibrary\nsee the release notes\n")
+    (tmp_path / "notes.pdf").write_bytes(b"%PDF-1.4\x00\x01")
+    assert generate_chain.local_files([tmp_path]) == [tmp_path / "dec-001_H_003.endf"]
+    # a file named explicitly is used as given
+    assert generate_chain.local_files([tmp_path / "README.txt"]) == [tmp_path / "README.txt"]
