@@ -48,15 +48,6 @@ HOSTED = {
     "tendl-2025": ("endf-b8.0", WITH_FNS),
 }
 
-# FNS-ORIGEN is the earlier TENDL chain hosted on the openmc_activator
-# repository, also with ENDF/B-VIII.0 decay data and fission yields. Its
-# branching ratios come from ORIGEN rather than from TENDL, so it is kept
-# available but is not the TENDL only option.
-FNS_ORIGEN = {
-    "tendl-2017": "https://github.com/jbae11/openmc_activator/raw/refs/heads/main/chain_tendl_2017_endf80_fns_flux.xml",
-    "tendl-2019": "https://github.com/jbae11/openmc_activator/raw/refs/heads/main/fns_spectrum.chain.xml",
-}
-
 
 def _registry():
     registry = {}
@@ -66,10 +57,6 @@ def _registry():
         for option in options:
             filename = chain_filename(neutron, sublibrary, sublibrary, option)
             entry[option] = {"chain": {"url": HOSTED_URL + filename, "filename": filename}}
-    for neutron, url in FNS_ORIGEN.items():
-        library, release = neutron.split("-", 1)
-        filename = chain_filename(neutron, "endf-b8.0", "endf-b8.0", "FNS-ORIGEN")
-        registry[library][release]["FNS-ORIGEN"] = {"chain": {"url": url, "filename": filename}}
     return registry
 
 

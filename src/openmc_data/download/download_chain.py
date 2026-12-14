@@ -14,7 +14,7 @@ from openmc_data.utils import download
 
 
 CHOICES = available(all_chain_release_details)
-BRANCHING_RATIOS = ("None", "SFR", "PWR", "FNS", "FNS-ORIGEN")
+BRANCHING_RATIOS = ("None", "SFR", "PWR", "FNS")
 
 
 class CustomFormatter(
@@ -48,9 +48,7 @@ def parse_args(argv=None):
              "for the tendl releases, endf-b8.1, jeff-4.0 and jendl-5.0, with "
              "branching ratios for the production of metastable states collapsed "
              "from the library's own isomeric production data with a fusion "
-             "spectrum. FNS-ORIGEN is an earlier tendl-2017 and tendl-2019 "
-             "chain whose branching ratios come from ORIGEN rather than from TENDL. "
-             "The endf, jeff and jendl chains use only their own library. The tendl "
+             "spectrum. The endf, jeff and jendl chains use only their own library. The tendl "
              "chains use decay data and neutron induced fission yields "
              "from ENDF/B-VIII.0. To take the decay data or fission yields from "
              "another library, generate your own chain file with the "

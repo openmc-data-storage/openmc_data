@@ -10,7 +10,7 @@ from openmc_data.urls import all_release_details
 from openmc_data.urls_chain import all_decay_release_details
 from openmc_data.urls_h5 import all_h5_release_details
 from openmc_data.urls_jeff import jeff_endf_details
-from openmc_data.urls_xml import HOSTED, all_chain_release_details, chain_filename
+from openmc_data.urls_xml import HOSTED, HOSTED_URL, all_chain_release_details, chain_filename
 
 REGISTRIES = {
     "urls": all_release_details,
@@ -65,5 +65,4 @@ def test_hosted_urls_match_filenames():
         for options in releases.values():
             for details in options.values():
                 chain = details["chain"]
-                if "openmc-data-storage" in chain["url"]:
-                    assert chain["url"].endswith("/" + chain["filename"])
+                assert chain["url"] == HOSTED_URL + chain["filename"]

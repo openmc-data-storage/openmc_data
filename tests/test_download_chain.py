@@ -17,7 +17,7 @@ def test_choices():
 @pytest.mark.parametrize(
     "argv",
     [[], ["tendl"], ["2023"], ["endf-viii.1"], ["endf-b8.0"], ["endf-b8.0", "-b", "FNS"],
-     ["tendl-2023", "-b", "FNS-ORIGEN"], ["-l", "tendl", "-r", "2023"]],
+     ["tendl-2017", "-b", "FNS-ORIGEN"], ["-l", "tendl", "-r", "2023"]],
 )
 def test_rejects_bad_arguments(argv):
     with pytest.raises(SystemExit):
@@ -31,8 +31,6 @@ def test_rejects_bad_arguments(argv):
          "chain_n-tendl-2023_decay-endf-b8.0_fy-endf-b8.0_fns.xml"),
         (["endf-b8.0", "-b", "None"], "/chain_n-endf-b8.0_decay-endf-b8.0_fy-endf-b8.0.xml",
          "chain_n-endf-b8.0_decay-endf-b8.0_fy-endf-b8.0.xml"),
-        (["tendl-2019", "-b", "FNS-ORIGEN"], "/fns_spectrum.chain.xml",
-         "chain_n-tendl-2019_decay-endf-b8.0_fy-endf-b8.0_fns-origen.xml"),
         (["jeff-4.0", "-b", "PWR", "-f", "mine.xml"], "/chain_n-jeff-4.0_decay-jeff-4.0_fy-jeff-4.0_pwr.xml",
          "mine.xml"),
     ],

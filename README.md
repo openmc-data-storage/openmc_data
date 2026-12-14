@@ -144,8 +144,7 @@ one argument, for example `download_chain tendl-2023 -b FNS`.
 |download_chain | ENDF/B | endf-b8.1 | None<br>SFR<br>PWR<br>FNS |
 |download_chain | JEFF | jeff-4.0 | None<br>SFR<br>PWR<br>FNS |
 |download_chain | JENDL | jendl-5.0 | None<br>SFR<br>PWR<br>FNS |
-|download_chain | TENDL | tendl-2017<br>tendl-2019 | None<br>SFR<br>PWR<br>FNS<br>FNS-ORIGEN |
-|download_chain | TENDL | tendl-2023<br>tendl-2025 | None<br>SFR<br>PWR<br>FNS |
+|download_chain | TENDL | tendl-2017<br>tendl-2019<br>tendl-2023<br>tendl-2025 | None<br>SFR<br>PWR<br>FNS |
 
 Chain files are named after where each part of their data comes from,
 `chain_n-{neutron}_decay-{decay data}_fy-{fission yields}_{branching}.xml`. For
@@ -242,22 +241,12 @@ values. Counts below are for TENDL 2017.
 |-|-|-|-|
 | None | none | 0 | |
 | SFR<br>PWR | `(n,gamma)` only | 101 | [Serpent default isomeric branching ratios](https://serpent.vtt.fi/mediawiki/index.php?title=Default_isomeric_branching_ratios) |
-| FNS-ORIGEN | 15 reaction types | 2355 | ORIGEN |
 | FNS | 35 reaction types | 14692 | the TENDL files themselves |
 
 The reactor options only ever split capture. For a fusion spectrum the threshold
 reactions matter most, and in the FNS chains `(n,gamma)` is only the fourth
 largest group behind `(n,na)`, `(n,3He)` and `(n,2n)`, so SFR and PWR leave out
 most of what an activation calculation needs.
-
-FNS-ORIGEN is an earlier TENDL 2017 and 2019 chain hosted on the
-[openmc_activator](https://github.com/jbae11/openmc_activator) repository, whose
-branching ratios are derived from ORIGEN data rather than from TENDL. It is kept
-available for comparison, but the FNS chains are the TENDL only option and the
-two can differ substantially. For Ag107 capture to Ag108_m1 under a fusion
-spectrum, for example, FNS gives 0.056 against FNS-ORIGEN's 0.348, because the
-FNS value is reaction rate weighted and the majority of the capture rate sits in
-the resolved resonance range where the isomeric ratio is small.
 
 The JSON file written by `generate_branching_ratios` is in the same format as the `branching_ratios_pwr.json`
 and `branching_ratios_sfr.json` files, so it can be applied to a chain file with
