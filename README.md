@@ -226,19 +226,19 @@ against one another.
 |generate_endf71_chain_casl | ENDF/B |  | None<br>SFR<br>PWR |
 
 By default the decay data and neutron induced fission yields come from the same
-library as the neutron data. `--decay-data-lib` and `--fission-yields-lib` take
-them from any other library that has them instead (endf-b7.1, endf-b8.0,
-endf-b8.1, jeff-3.3, jeff-4.0 or jendl-5.0). TENDL has no decay or fission yield
+library as the neutron data. `--decay-data` and `--fission-yields` take them from
+any other library that has them instead (endf-b7.1, endf-b8.0, endf-b8.1,
+jeff-3.3, jeff-4.0 or jendl-5.0). TENDL has no decay or fission yield
 sublibraries, so both options are needed for it.
 
 ```bash
 # JENDL-5.0 neutron data with ENDF/B-VIII.1 decay data and JENDL-5.0 yields,
 # written to chain_n-jendl-5.0_decay-endf-b8.1_fy-jendl-5.0.xml
-generate_chain jendl-5.0 --decay-data-lib endf-b8.1
+generate_chain jendl-5.0 --decay-data endf-b8.1
 
 # how the hosted TENDL chains are made, written to
 # chain_n-tendl-2023_decay-endf-b8.0_fy-endf-b8.0.xml
-generate_chain tendl-2023 --decay-data-lib endf-b8.0 --fission-yields-lib endf-b8.0
+generate_chain tendl-2023 --decay-data endf-b8.0 --fission-yields endf-b8.0
 ```
 
 `generate_chain` writes the chain without branching ratios (None). SFR and
@@ -284,7 +284,7 @@ and `branching_ratios_sfr.json` files, so it can be applied to a chain file with
 
 ```bash
 # downloads the ENDF files and makes a chain file from them
-generate_chain tendl-2017 --decay-data-lib endf-b8.0 --fission-yields-lib endf-b8.0
+generate_chain tendl-2017 --decay-data endf-b8.0 --fission-yields endf-b8.0
 
 # collapses the isomeric production data with a fusion neutron source spectrum
 # taken from the IAEA CoNDERC FNS benchmark

@@ -4,7 +4,7 @@
 
 TENDL only has incident neutron data. It has no decay or fission product
 yield sublibraries, so these are taken from another library, chosen with
-the --decay-data-lib and --fission-yields-lib options of generate_chain.
+the --decay-data and --fission-yields options of generate_chain.
 """
 
 from urllib.parse import urljoin
