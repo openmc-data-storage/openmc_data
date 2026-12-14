@@ -1,7 +1,6 @@
 """Offline tests for how generate_branching_ratios names the isomeric states."""
 
 import importlib
-import sys
 from types import SimpleNamespace
 
 import pytest
@@ -11,13 +10,7 @@ pytest.importorskip("openmc")
 
 @pytest.fixture(scope="module")
 def module():
-    # the arguments are parsed on import, so give it a valid command line
-    argv = sys.argv
-    sys.argv = ["generate_branching_ratios", "-n", ".", "--flux", "flux.txt"]
-    try:
-        yield importlib.import_module("openmc_data.depletion.generate_branching_ratios")
-    finally:
-        sys.argv = argv
+    return importlib.import_module("openmc_data.depletion.generate_branching_ratios")
 
 
 def number(value):

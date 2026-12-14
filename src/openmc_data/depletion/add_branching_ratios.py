@@ -5,57 +5,74 @@ from pathlib import Path
 import openmc.deplete
 
 
-parser = argparse.ArgumentParser(prog="add_branching_ratio",
-    description="Adds branching ratios to OpenMC chain files, for every reaction "
-    "present in the branching ratios file provided",
-)
-parser.add_argument(
-    "-i", "--chain_in", type=Path, required=True, help="Path of the input chain file"
-)
-parser.add_argument(
-    "-b",
-    "--branching_ratios",
-    type=str,
-    required=True,
-    help='Path of the input branching ratios JSON file, or "SFR" or "PWR" to use '
-    'the bundled reactor files. Note that the bundled files only contain '
-    '(n,gamma) ratios, whereas a file made by generate_branching_ratios covers '
-    'every reaction with isomeric production data',
-)
-parser.add_argument(
-    "-o",
-    "--chain_out",
-    type=Path,
-    required=True,
-    help="Path of the produced chain file",
-)
-args = parser.parse_args()
+def parse_args(argv=None):
+    parser = argparse.ArgumentParser(prog="add_branching_ratios",
+        description="Adds branching ratios to OpenMC chain files, for every reaction "
+        "present in the branching ratios file provided",
+    )
+    parser.add_argument(
+        "-i", "--chain_in", type=Path, required=True, help="Path of the input chain file"
+    )
+    parser.add_argument(
+        "-b",
+        "--branching_ratios",
+        type=str,
+        required=True,
+        help='Path of the input branching ratios JSON file, or "SFR" or "PWR" to use '
+        'the bundled reactor files. Note that the bundled files only contain '
+        '(n,gamma) ratios, whereas a file made by generate_branching_ratios covers '
+        'every reaction with isomeric production data',
+    )
+    parser.add_argument(
+        "-o",
+        "--chain_out",
+        type=Path,
+        required=True,
+        help="Path of the produced chain file",
+    )
+    return parser.parse_args(argv)
 
 
 def update_chain(chain_in, branching_ratios, chain_out):
-    # Load existing chain
+    """Apply branching ratios to a chain file and write the result.
+
+    branching_ratios is a JSON file of {reaction: {parent: {product: ratio}}},
+    or "SFR" or "PWR" for the bundled (n,gamma) ratios. A reaction that none of
+    the chain's nuclides can take, for example ratios made for a different
+    library, is skipped and reported rather than stopping the whole run.
+    """
     chain = openmc.deplete.Chain.from_xml(chain_in)
 
-    if branching_ratios.lower() == "sfr":
+    if str(branching_ratios).lower() == "sfr":
         branching_ratios = Path(__file__).parent / "branching_ratios_sfr.json"
-    elif branching_ratios.lower() == "pwr":
+    elif str(branching_ratios).lower() == "pwr":
         branching_ratios = Path(__file__).parent / "branching_ratios_pwr.json"
 
-    # Set branching ratios
     with open(branching_ratios) as fh:
         all_branch_ratios = json.load(fh)
 
+    applied, skipped = [], []
     for reaction, branch_ratios in all_branch_ratios.items():
-        chain.set_branch_ratios(
-            branch_ratios=branch_ratios, reaction=reaction, strict=False
-        )
+        try:
+            chain.set_branch_ratios(
+                branch_ratios=branch_ratios, reaction=reaction, strict=False
+            )
+        except (IndexError, KeyError, ValueError) as error:
+            skipped.append(f"{reaction}: {error}")
+        else:
+            applied.append(reaction)
 
-    # Export to new XML file
+    print(f"Applied branching ratios for {len(applied)} reactions")
+    for message in skipped:
+        print(f"  skipped {message}")
+
     chain.export_to_xml(chain_out)
     print(f"written {chain_out}")
+    return applied, skipped
 
 
-def main():
+def main(argv=None):
+    args = parse_args(argv)
     update_chain(args.chain_in, args.branching_ratios, args.chain_out)
 
 
