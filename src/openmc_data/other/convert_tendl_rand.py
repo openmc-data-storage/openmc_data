@@ -2,6 +2,8 @@
 
 import argparse
 import os
+import sys
+import subprocess
 import tarfile
 from pathlib import Path
 from multiprocessing import Pool
@@ -62,7 +64,7 @@ parser.add_argument("-b", "--batch", action="store_true", help="supresses standa
 parser.add_argument(
     "-f",
     "--format_only",
-    default=False,
+    action="store_true",
     help="Only format previously sampled files to HDF5",
 )
 
@@ -304,7 +306,7 @@ def main():
                     newFile = f"{nucs}-{i+1}"
 
                     if nuclide_details[nucs]["gunzip"]:
-                        os.system(f"gunzip {out_dir}/{OldFile}.gz")
+                        subprocess.run(["gunzip", str(out_dir / f"{OldFile}.gz")], check=True)
                     (out_dir / OldFile).rename(out_dir / newFile)
             os.remove(f)
 
@@ -329,8 +331,9 @@ def main():
                 r = pool.apply_async(process_neutron_random, func_args)
                 results.append(r)
 
+        # get() raises the error of any file that failed to process
         for r in results:
-            r.wait()
+            r.get()
 
     # ==============================================================================
     # Create xml library
@@ -350,8 +353,10 @@ def main():
 
     lib.export_to_xml(pre)
     if post.exists():
-        command = f"combine_libraries.py -l {pre} {post} -o {post}"
-        os.system(command)
+        # run the installed module, so this works without combine_libraries on PATH
+        command = [sys.executable, "-m", "openmc_data.other.combine_libraries",
+                   "-l", str(pre), str(post), "-o", str(post)]
+        subprocess.run(command, check=True)
     else:
         lib.export_to_xml(post)
 

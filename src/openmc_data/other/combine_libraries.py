@@ -98,6 +98,9 @@ def main():
     for lib_cross_sections_file in args.libraries:
         parsed_library = openmc.data.DataLibrary.from_xml(lib_cross_sections_file)
         read_libraries.append(parsed_library)
+    # Read the provenance before the output is written, as the output may be
+    # one of the inputs
+    provenance = [recorded_provenance(path) for path in args.libraries]
 
     print(f'Creating library {args.destination.resolve() / args.outputfilename}'
         ' from the following libraries in order of preference:')
@@ -144,8 +147,7 @@ def main():
     combined_library.export_to_xml(combined_library_path)
 
     sources, notes = [], ['Combined from (in order of preference):']
-    for i, (path, counts) in enumerate(zip(args.libraries, taken)):
-        source, extra = recorded_provenance(path)
+    for i, (path, counts, (source, extra)) in enumerate(zip(args.libraries, taken, provenance)):
         sources.append(source)
         contents = ', '.join(f'{n} {kind}' for kind, n in sorted(counts.items())) or 'nothing'
         summary = f'{i + 1}) {contents} from {source} ({path.resolve()})'
