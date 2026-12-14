@@ -207,33 +207,35 @@ and must be given for TENDL, which has neither:
 
 ```bash
 download_chain jeff-4.0 -b FNS
-download_chain tendl-2023 --decay-data endf-b8.0 --fission-yields endf-b8.0 -b FNS
+download_chain tendl-2023 --decay-data jeff-4.0 --fission-yields jeff-4.0 -b FNS
 ```
 
-Without `-b` it downloads the FNS chain, so give `-b None`, `-b SFR` or `-b PWR`
-for the ENDF/B VII.1 and VIII.0 chains, which have no FNS option. If no chain is
-hosted for the options given, the error lists the ones that are.
+Every hosted chain has the branching options None, SFR, PWR and FNS, and without
+`-b` the FNS chain is downloaded. If no chain is hosted for the options given,
+the error lists the ones that are. The chains are assets of the
+[chains-2026.12](https://github.com/openmc-data-storage/openmc_data/releases/tag/chains-2026.12)
+release, so the same command always gives the same file.
 
 | Library | Argument | Decay data and fission yields | Branching options|
 |-|-|-|-|
-| ENDF/B | endf-b7.1<br>endf-b8.0 | own library | None<br>SFR<br>PWR |
-| ENDF/B | endf-b8.1 | own library | None<br>SFR<br>PWR<br>FNS |
-| JEFF | jeff-4.0 | own library | None<br>SFR<br>PWR<br>FNS |
+| ENDF/B | endf-b7.1<br>endf-b8.0<br>endf-b8.1 | own library | None<br>SFR<br>PWR<br>FNS |
+| JEFF | jeff-3.3<br>jeff-4.0 | own library | None<br>SFR<br>PWR<br>FNS |
 | JENDL | jendl-5.0 | own library | None<br>SFR<br>PWR<br>FNS |
-| TENDL | tendl-2017<br>tendl-2019<br>tendl-2023<br>tendl-2025 | endf-b8.0 | None<br>SFR<br>PWR<br>FNS |
+| TENDL | tendl-2015<br>tendl-2017<br>tendl-2019<br>tendl-2021<br>tendl-2023<br>tendl-2025 | jeff-4.0<br>endf-b8.1 | None<br>SFR<br>PWR<br>FNS |
 
 Chain files are named after where each part of their data comes from,
 `chain_n-{neutron}_decay-{decay data}_fy-{fission yields}_{branching}.xml`. For
-example `chain_n-tendl-2023_decay-endf-b8.0_fy-endf-b8.0_fns.xml` is TENDL-2023
-neutron data with ENDF/B-VIII.0 decay data and neutron induced fission yields,
-and FNS branching ratios. Chains without branching ratios have no suffix.
+example `chain_n-tendl-2023_decay-jeff-4.0_fy-jeff-4.0_fns.xml` is TENDL-2023
+neutron data with JEFF-4.0 decay data and neutron induced fission yields, and FNS
+branching ratios. Chains without branching ratios have no suffix.
 `download_chain` and `generate_chain` both name their files this way.
 
-The JEFF-4.0 and JENDL-5.0 chains are made with `generate_chain jeff-4.0` and
-`generate_chain jendl-5.0` and take their neutron, decay and fission yield data from
-their own library only, as do the ENDF/B chains. Their FNS branching ratios come
-from the isomeric production data of the same library, with the decay data of
-the same library passed to `generate_branching_ratios --decay`.
+The ENDF/B, JEFF and JENDL chains are made with `generate_chain`, for example
+`generate_chain jeff-4.0 -b PWR`, and take their neutron, decay and fission yield
+data from their own library only. The FNS branching ratios come from the
+isomeric production data of the neutron library, collapsed with the IAEA
+CoNDERC FNS spectrum, with the chain's decay data passed to
+`generate_branching_ratios --decay` to match the isomers.
 
 | Chain | Nuclides | FNS reaction types | FNS branched channels | Size |
 |-|-|-|-|-|
@@ -246,8 +248,10 @@ JENDL-5.0 or TENDL, so its FNS chain splits fewer channels. The JENDL-5.0 chains
 are larger because its decay sublibrary holds more, and more detailed, decay
 radiation spectra.
 
-The TENDL chains all take their decay data and fission yields from ENDF/B-VIII.0,
-so the releases can be compared against one another.
+TENDL has no decay data or fission yields of its own, so every TENDL release has
+chains with those from JEFF-4.0 and chains with those from ENDF/B-VIII.1, made
+for example with
+`generate_chain tendl-2023 --decay-data jeff-4.0 --fission-yields jeff-4.0`.
 
 ### Generate chain files
 
@@ -272,9 +276,9 @@ sublibraries, so both options are needed for it.
 # written to chain_n-jendl-5.0_decay-endf-b8.1_fy-jendl-5.0.xml
 generate_chain jendl-5.0 --decay-data endf-b8.1
 
-# how the hosted TENDL chains are made, written to
-# chain_n-tendl-2023_decay-endf-b8.0_fy-endf-b8.0.xml
-generate_chain tendl-2023 --decay-data endf-b8.0 --fission-yields endf-b8.0
+# TENDL-2023 with JEFF-4.0 decay data and fission yields, as hosted, written to
+# chain_n-tendl-2023_decay-jeff-4.0_fy-jeff-4.0.xml
+generate_chain tendl-2023 --decay-data jeff-4.0 --fission-yields jeff-4.0
 ```
 
 `-b` applies branching ratios for the production of metastable states while the
@@ -333,28 +337,29 @@ given to `generate_chain -b` or applied to an existing chain file with
 
 ```bash
 # downloads the ENDF files and makes a chain file from them
-generate_chain tendl-2017 --decay-data endf-b8.0 --fission-yields endf-b8.0
+generate_chain tendl-2017 --decay-data jeff-4.0 --fission-yields jeff-4.0
 
 # collapses the isomeric production data with a fusion neutron source spectrum
-# taken from the IAEA CoNDERC FNS benchmark
+# taken from the IAEA CoNDERC FNS benchmark, matching the isomers with the
+# JEFF-4.0 decay data the chain uses
 generate_branching_ratios \
     --neutron-dir tendl-2017-endf/neutron \
     --fluxes-file fns/Ag/2000exp_5min_fluxes \
-    --chain chain_n-tendl-2017_decay-endf-b8.0_fy-endf-b8.0.xml \
-    --decay endf-b8.0-endf/decay --decay-pattern '*.endf' \
+    --chain chain_n-tendl-2017_decay-jeff-4.0_fy-jeff-4.0.xml \
+    --decay jeff-4.0-download/Radioactive_Decay_Data_JEFF-40.txt \
     --jobs 20 \
     -o fns.json
 
-# makes the chain again with the branching ratios applied, reusing the files
-# downloaded by the first run, written to
-# chain_n-tendl-2017_decay-endf-b8.0_fy-endf-b8.0_fns.xml
-generate_chain tendl-2017 --decay-data endf-b8.0 --fission-yields endf-b8.0 -b fns.json
-
-# or applies them to the chain file already made
+# applies them to the chain file already made, written to
+# chain_n-tendl-2017_decay-jeff-4.0_fy-jeff-4.0_fns.xml
 add_branching_ratios \
-    -i chain_n-tendl-2017_decay-endf-b8.0_fy-endf-b8.0.xml \
+    -i chain_n-tendl-2017_decay-jeff-4.0_fy-jeff-4.0.xml \
     -b fns.json \
-    -o chain_n-tendl-2017_decay-endf-b8.0_fy-endf-b8.0_fns.xml
+    -o chain_n-tendl-2017_decay-jeff-4.0_fy-jeff-4.0_fns.xml
+
+# or makes the chain again with them applied, reusing the files downloaded by
+# the first run
+generate_chain tendl-2017 --decay-data jeff-4.0 --fission-yields jeff-4.0 -b fns.json
 ```
 
 The MF=8 section lists the excited states of each product by excitation energy

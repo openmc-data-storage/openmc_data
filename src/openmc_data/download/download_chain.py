@@ -55,8 +55,8 @@ def parse_args(argv=None):
         formatter_class=CustomFormatter,
         epilog="examples:\n"
                "  download_chain jeff-4.0 -b FNS\n"
-               "  download_chain tendl-2023 --decay-data endf-b8.0 "
-               "--fission-yields endf-b8.0 -b FNS",
+               "  download_chain tendl-2023 --decay-data jeff-4.0 "
+               "--fission-yields jeff-4.0 -b FNS",
     )
     parser.add_argument(
         "library",
@@ -86,13 +86,13 @@ def parse_args(argv=None):
         "--branching_ratios",
         choices=BRANCHING_RATIOS,
         default="FNS",
-        help="The branching ratios applied to the chain file. None, SFR (sodium "
-             "fast reactor) and PWR (pressurized water reactor) are available for "
-             "every library. FNS (fusion neutron source) is available "
-             "for the tendl releases, endf-b8.1, jeff-4.0 and jendl-5.0, with "
-             "branching ratios for the production of metastable states collapsed "
-             "from the library's own isomeric production data with a fusion "
-             "spectrum.",
+        help="The branching ratios applied to the chain file, available for every "
+             "hosted chain. None has none, SFR (sodium fast reactor) and PWR "
+             "(pressurized water reactor) are the bundled (n,gamma) ratios, and FNS "
+             "(fusion neutron source) has ratios for the production of metastable "
+             "states collapsed from the library's own isomeric production data "
+             "with a fusion spectrum. To use other branching ratios or other decay "
+             "data and fission yields, make your own chain with generate_chain.",
     )
     parser.add_argument(
         "-d",

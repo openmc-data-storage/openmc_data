@@ -93,7 +93,8 @@ jobs:
           download_chain endf-b8.0 -b SFR
           download_chain endf-b7.1 -b PWR
           download_chain endf-b8.0 -b PWR
-          download_chain tendl-2023 --decay-data endf-b8.0 --fission-yields endf-b8.0 -b FNS
+          download_chain tendl-2023 --decay-data jeff-4.0 --fission-yields jeff-4.0 -b FNS
+          download_chain endf-b8.0 -b FNS
 
       - name: test default add_branching_ratios
         if: inputs.script == 'add_branching_ratios'
