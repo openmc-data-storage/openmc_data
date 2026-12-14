@@ -9,6 +9,7 @@ used for OpenMC's regression test suite.
 import argparse
 import sys
 from pathlib import Path
+from shutil import rmtree
 
 import openmc.data
 from openmc_data import add_provenance, download, extract, all_release_details, get_file_types, calculate_download_size, ProgressTracker
@@ -78,6 +79,25 @@ parser.add_argument(
 parser.set_defaults(download=True, extract=True, cleanup=False)
 
 
+def fix_sab_zaids(ace_files_dir):
+    """Set the ZAIDs of the second material in two mixed S(a,b) tables to zero.
+
+    The ZAIDs are in the four IZ/AW lines after the two header lines. Only those
+    lines are changed, and only if a previous run has not already changed them,
+    so that a rerun never edits the tabulated data further on.
+    """
+    fixes = [("bebeo.acer", "8016", "   0"), ("obeo.acer", "4009", "   0")]
+    for table, old, new in fixes:
+        filename = Path(ace_files_dir) / table
+        with open(filename, "r") as fh:
+            lines = fh.readlines()
+        izaw = "".join(lines[2:6])
+        if old in izaw:
+            lines[2:6] = izaw.replace(old, new).splitlines(keepends=True)
+            with open(filename, "w") as fh:
+                fh.writelines(lines)
+
+
 def main(argv=None):
     args = parser.parse_args(argv)
 
@@ -129,14 +149,7 @@ def main(argv=None):
 
     if "neutron" in args.particles:
         print("Fixing ZAIDs for S(a,b) tables")
-        fixes = [("bebeo.acer", "8016", "   0"), ("obeo.acer", "4009", "   0")]
-        for table, old, new in fixes:
-            filename = ace_files_dir / table
-            with open(filename, "r") as fh:
-                text = fh.read()
-            text = text.replace(old, new, 1)
-            with open(filename, "w") as fh:
-                fh.write(text)
+        fix_sab_zaids(ace_files_dir)
 
     # ==============================================================================
     # GENERATE HDF5 LIBRARY
@@ -156,6 +169,8 @@ def main(argv=None):
                 (openmc.data.ThermalScattering, ace_files_dir.rglob(details["sab_files"])),
             ]:
                 files = sorted(files)
+                if not files:
+                    raise FileNotFoundError(f"No {cls.__name__} ACE files found in {ace_files_dir}")
                 tracker = ProgressTracker(len(files))
                 for path in files:
                     tracker.starting(path.name)
@@ -188,6 +203,11 @@ def main(argv=None):
     print("Writing ", args.destination / "cross_sections.xml")
     library.export_to_xml(args.destination / "cross_sections.xml")
     add_provenance(args.destination / "cross_sections.xml", "ENDF/B-VII.1")
+
+    if args.cleanup:
+        for directory in (download_path, ace_files_dir, endf_files_dir):
+            if directory.exists():
+                rmtree(directory)
 
 
 if __name__ == "__main__":

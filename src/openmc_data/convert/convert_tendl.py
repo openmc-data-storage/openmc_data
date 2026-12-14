@@ -8,6 +8,7 @@ convert them to HDF5 libraries for use with OpenMC.
 import argparse
 import sys
 from pathlib import Path
+from shutil import rmtree
 from urllib.parse import urljoin
 
 import openmc.data
@@ -140,6 +141,8 @@ def main(argv=None):
     library = openmc.data.DataLibrary()
 
     neutron_files = sorted(neutron_files)
+    if not neutron_files:
+        raise FileNotFoundError(f"No TENDL-{args.release} ACE files found in {ace_files_dir}")
     tracker = ProgressTracker(len(neutron_files))
     for filename in neutron_files:
 
@@ -166,6 +169,11 @@ def main(argv=None):
     # Write cross_sections.xml
     library.export_to_xml(args.destination / "cross_sections.xml")
     add_provenance(args.destination / "cross_sections.xml", f"TENDL-{args.release}")
+
+    if args.cleanup:
+        for directory in (download_path, ace_files_dir):
+            if directory.exists():
+                rmtree(directory)
 
 
 if __name__ == "__main__":
