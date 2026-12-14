@@ -85,7 +85,7 @@ def main():
     nuc_dict = {}
 
     for nuc in nuclides:
-        mass_num = int(re.findall("(\d+)", nuc)[0])
+        mass_num = int(re.findall(r"(\d+)", nuc)[0])
         atomic_sym = "".join([i for i in nuc if not i.isdigit()])
         if atomic_sym not in atomic_dict.keys():
             print(f"Entered nuclide {nuc} does not have a valid atomic symbol")
@@ -191,7 +191,9 @@ def main():
 
     lib.export_to_xml(pre)
     if post.exists():
-        command = ["combine_libraries.py", "-l", str(pre), str(post), "-o", str(post)]
+        # run the installed module, so this works without combine_libraries on PATH
+        command = [sys.executable, "-m", "openmc_data.other.combine_libraries",
+                   "-l", str(pre), str(post), "-o", str(post)]
         subprocess.run(command, check=True)
     else:
         lib.export_to_xml(post)
