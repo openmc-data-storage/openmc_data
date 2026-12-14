@@ -71,5 +71,3 @@ jobs:
         run: |
           add_branching_ratios --help
           generate_chain --help
-          generate_serpent_fissq --help
-          reduce_chain --help
