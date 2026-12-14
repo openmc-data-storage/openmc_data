@@ -1,6 +1,7 @@
 """Offline tests for how generate_branching_ratios names the isomeric states."""
 
 import importlib
+import sys
 from types import SimpleNamespace
 
 import pytest
@@ -86,3 +87,46 @@ def test_several_isomers_are_matched_by_energy(module):
     evaluation = mf8([(73182, 0.0, 0), (73182, 16000.0, 1), (73182, 519577.0, 2)])
     targets = module.isomer_targets(evaluation, 102, TA182_ISOMERS)
     assert names(targets) == {0: "Ta182", 1: "Ta182_m1", 2: "Ta182_m2"}
+
+
+def fluxes_file(path, groups):
+    # FISPACT-II layout: highest energy group first, six to a line, then the
+    # normalisation and a name
+    values = [float(groups - i) for i in range(groups)]
+    lines = [" ".join(f"{v:.4E}" for v in values[i:i + 6]) for i in range(0, groups, 6)]
+    path.write_text("\n".join(lines) + "\n 1.000\nPosition #3 Normalization Factor 3.0e+11\n")
+    return values
+
+
+def without_pypact(monkeypatch):
+    monkeypatch.setitem(sys.modules, "pypact", None)
+    monkeypatch.setitem(sys.modules, "pypact.input", None)
+    monkeypatch.setitem(sys.modules, "pypact.input.groupstructures", None)
+
+
+def test_fluxes_file_read_without_pypact(module, monkeypatch, tmp_path):
+    import numpy as np
+    import openmc.mgxs
+    without_pypact(monkeypatch)
+    descending = fluxes_file(tmp_path / "fluxes", 709)
+    boundaries, values = module.read_fispact_fluxes(tmp_path / "fluxes")
+    assert np.array_equal(values, descending[::-1])
+    assert np.array_equal(boundaries, openmc.mgxs.GROUP_STRUCTURES["CCFE-709"])
+
+
+def test_fluxes_file_with_unusual_groups_needs_pypact(module, monkeypatch, tmp_path):
+    without_pypact(monkeypatch)
+    fluxes_file(tmp_path / "fluxes", 66)
+    with pytest.raises(ValueError, match="pip install pypact"):
+        module.read_fispact_fluxes(tmp_path / "fluxes")
+
+
+def test_fluxes_file_matches_pypact(module, tmp_path):
+    import numpy as np
+    pp = pytest.importorskip("pypact")
+    fluxes_file(tmp_path / "fluxes", 709)
+    boundaries, values = module.read_fispact_fluxes(tmp_path / "fluxes")
+    reference = pp.FluxesFile()
+    pp.from_file(reference, str(tmp_path / "fluxes"))
+    assert np.array_equal(values, reference.values)
+    assert np.array_equal(boundaries, reference.boundaries)

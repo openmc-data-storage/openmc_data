@@ -19,7 +19,7 @@ the chain file only has a single energy group.
 Branching ratios are spectrum dependent so a flux that is representative of the
 simulation is needed. Fusion neutron source spectra can be found in the IAEA
 CoNDERC FNS benchmark (https://nds.iaea.org/conderc/fusion/) as FISPACT-II
-fluxes files, which can be passed in with the --fispact-fluxes option.
+fluxes files, which can be passed in with the --fluxes-file option.
 
 Every reaction that has isomeric production data is covered, not just capture.
 For TENDL this is 35 of the reactions that OpenMC chain files can represent, and
@@ -66,31 +66,34 @@ parser.add_argument(
 )
 flux_group = parser.add_mutually_exclusive_group(required=True)
 flux_group.add_argument(
-    "--fispact-fluxes",
+    "--fluxes-file",
     type=Path,
-    help="A FISPACT-II fluxes file, read with pypact so that the group "
-    "boundaries and the ordering of the flux values are both taken from the "
-    "file format. This is the recommended option as it avoids having to "
-    "specify --energy-bins and --flux-order",
+    help="A FISPACT-II fluxes file: the flux of each group from the highest "
+    "energy to the lowest, then a normalisation line and a name line. The group "
+    "structure is taken from the number of groups, so --energy-bins and "
+    "--flux-order are not needed. The 172, 175, 315, 616, 709 and 1102 group "
+    "structures are read without extra packages, others need pypact. This is "
+    "the format of the IAEA CoNDERC benchmark spectra",
 )
 flux_group.add_argument(
-    "--flux",
+    "--flux-values",
     type=Path,
-    help="File of whitespace separated multigroup flux values, one per group. "
-    "Requires --energy-bins",
+    help="File of whitespace separated multigroup flux values, one per group, "
+    "with the group structure given by --energy-bins and the order by "
+    "--flux-order",
 )
 parser.add_argument(
     "--energy-bins",
     default="CCFE-709",
-    help="Group boundaries in eV for --flux, either the name of an OpenMC group "
-    "structure (for example CCFE-709 or VITAMIN-J-175) or a file of whitespace "
-    "separated boundaries in ascending order",
+    help="Group boundaries in eV for --flux-values, either the name of an OpenMC "
+    "group structure (for example CCFE-709 or VITAMIN-J-175) or a file of "
+    "whitespace separated boundaries in ascending order",
 )
 parser.add_argument(
     "--flux-order",
     choices=["ascending", "descending"],
     default="descending",
-    help="Whether the values in --flux run from low to high energy or from high "
+    help="Whether the values in --flux-values run from low to high energy or from high "
     "to low energy. FISPACT-II fluxes files are stored descending",
 )
 parser.add_argument(
@@ -155,20 +158,72 @@ parser.set_defaults()
 args = None
 
 
+# FISPACT-II group structures that OpenMC also has, under these names, so a
+# fluxes file using one of them can be read without pypact. OpenMC rounds some
+# boundaries differently, by at most 4.4e-5 relative, so the FISPACT-II
+# boundaries from pypact are used when it is installed.
+FISPACT_GROUP_STRUCTURES = {
+    172: "XMAS-172",
+    175: "VITAMIN-J-175",
+    315: "TRIPOLI-315",
+    616: "LLNL-616",
+    709: "CCFE-709",
+    1102: "UKAEA-1102",
+}
+
+
+def read_fispact_fluxes(path):
+    """Return (group boundaries, flux values) from a FISPACT-II fluxes file,
+    both in ascending energy order.
+
+    The file holds the flux of each group from the highest energy to the lowest,
+    followed by a normalisation line and a name line, and the group structure is
+    the standard FISPACT-II one with that number of groups.
+    """
+    lines = [line for line in Path(path).read_text().splitlines() if line.strip()]
+    if len(lines) < 3:
+        raise ValueError(f"{path} is too short to be a FISPACT-II fluxes file")
+    # the last two lines are the normalisation and the name
+    try:
+        descending = [float(value) for line in lines[:-2] for value in line.split()]
+    except ValueError as error:
+        raise ValueError(f"{path} is not a FISPACT-II fluxes file: {error}") from None
+    groups = len(descending)
+    values = np.asarray(descending[::-1], dtype=float)
+
+    try:
+        from pypact.input.groupstructures import ALL_GROUPS
+    except ImportError:
+        ALL_GROUPS = None
+
+    if ALL_GROUPS is None or groups not in ALL_GROUPS:
+        if groups in FISPACT_GROUP_STRUCTURES:
+            import openmc.mgxs
+            name = FISPACT_GROUP_STRUCTURES[groups]
+            boundaries = np.asarray(openmc.mgxs.GROUP_STRUCTURES[name], dtype=float)
+            return boundaries, values
+
+    if ALL_GROUPS is None:
+        raise ValueError(
+            f"{path} has {groups} groups. The {', '.join(map(str, FISPACT_GROUP_STRUCTURES))} "
+            "group FISPACT-II structures are read without extra packages. For "
+            "another, install pypact (pip install pypact), or give the values with "
+            "--flux-values and the boundaries with --energy-bins"
+        ) from None
+    if groups not in ALL_GROUPS:
+        raise ValueError(f"{path} has {groups} groups, which is not a FISPACT-II "
+                         "group structure")
+    return np.sort(np.asarray(ALL_GROUPS[groups], dtype=float)), values
+
+
 def read_flux():
     """Return (group boundaries, flux values) both in ascending energy order."""
-    if args.fispact_fluxes is not None:
-        import pypact as pp
-
-        fluxes_file = pp.FluxesFile()
-        pp.from_file(fluxes_file, str(args.fispact_fluxes))
-        # pypact reverses the values so that they match its ascending boundaries
-        boundaries = np.asarray(fluxes_file.boundaries, dtype=float)
-        values = np.asarray(fluxes_file.values, dtype=float)
+    if args.fluxes_file is not None:
+        boundaries, values = read_fispact_fluxes(args.fluxes_file)
     else:
         import openmc.mgxs
 
-        values = np.array(args.flux.read_text().replace(",", " ").split(), dtype=float)
+        values = np.array(args.flux_values.read_text().replace(",", " ").split(), dtype=float)
         if args.energy_bins in openmc.mgxs.GROUP_STRUCTURES:
             boundaries = np.asarray(
                 openmc.mgxs.GROUP_STRUCTURES[args.energy_bins], dtype=float
