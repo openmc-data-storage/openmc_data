@@ -60,6 +60,8 @@ parser.add_argument('--cleanup', action='store_true',
 parser.add_argument('--no-cleanup', dest='cleanup', action='store_false',
                     help="Do not remove download directories when data has "
                     "been processed")
+parser.add_argument('--jobs', type=int, default=None,
+                    help='Number of NJOY processes to run at once. Defaults to the number of CPU cores; fewer use less memory')
 parser.add_argument('--temperatures', type=float,
                     default=[250.0, 293.6, 600.0, 900.0, 1200.0, 2500.0],
                     help="Temperatures in Kelvin", nargs='+')
@@ -448,7 +450,7 @@ def main(argv=None):
 
     if 'neutron' in args.particles:
         particle = 'neutron'
-        with Pool() as pool:
+        with Pool(args.jobs) as pool:
             details = release_details[args.release][particle]
             results = []
             # Skip neutron evaluation that fails the processing stage

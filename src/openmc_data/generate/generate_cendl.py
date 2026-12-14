@@ -33,6 +33,10 @@ parser.add_argument('--extract', action='store_true',
                     help='Extract tar/zip files')
 parser.add_argument('--no-extract', dest='extract', action='store_false',
                     help='Do not extract tar/zip files')
+parser.add_argument('--temperatures', type=float, nargs='+', default=[293.6],
+                    help='Temperatures in Kelvin to process the neutron data at')
+parser.add_argument('--jobs', type=int, default=None,
+                    help='Number of NJOY processes to run at once. Defaults to the number of CPU cores; fewer use less memory')
 parser.add_argument('--libver', choices=['earliest', 'latest'],
                     default='latest', help="Output HDF5 versioning. Use "
                     "'earliest' for backwards compatibility or 'latest' for "
@@ -121,7 +125,7 @@ def main(argv=None):
 
     library = openmc.data.DataLibrary()
 
-    with Pool() as pool:
+    with Pool(args.jobs) as pool:
         results = []
         neutron_files = sorted(neutron_files)
         tracker = ProgressTracker(len(neutron_files), verb='Processed')
@@ -138,7 +142,7 @@ def main(argv=None):
                     text[203] = '21)   Day R.B. and Walt M.  Phys.rev.117,1330 (1960)               525 1451  203'
                 open(filename, 'w').write('\r\n'.join(text))
 
-            func_args = (filename, args.destination, args.libver)
+            func_args = (filename, args.destination, args.libver, args.temperatures)
             r = pool.apply_async(
                 process_neutron, func_args,
                 callback=tracker.callback(filename.name),

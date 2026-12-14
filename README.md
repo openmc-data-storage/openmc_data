@@ -102,12 +102,16 @@ for example `generate_library tendl-2025`.
 
 | Library | Argument | Neutron temperatures (K) |
 |-|-|-|
-| CENDL | cendl-3.1 (n)<br>cendl-3.2 (n) | 293.6 |
+| CENDL | cendl-3.1 (n)<br>cendl-3.2 (n) | 293.6<br>(default; change with `--temperatures`) |
 | ENDF/B | endf-b7.1 (n, g, s(a,b))<br>endf-b8.0 (n, g, s(a,b))<br>endf-b8.1 (n, g, s(a,b)) | 250, 293.6, 600, 900, 1200, 2500<br>(default; change with `--temperatures`) |
-| FENDL | fendl-3.2c (n)<br>fendl-3.2b (n)<br>fendl-3.2a (n)<br>fendl-3.2 (n)<br>fendl-3.1d (n)<br>fendl-3.1 (n)<br>fendl-3.0 (n) | 293.6 |
+| FENDL | fendl-3.2c (n)<br>fendl-3.2b (n)<br>fendl-3.2a (n)<br>fendl-3.2 (n)<br>fendl-3.1d (n)<br>fendl-3.1 (n)<br>fendl-3.0 (n) | 293.6<br>(default; change with `--temperatures`) |
 | JEFF | jeff-3.3\* (n, s(a,b))<br>jeff-4.0 (n, s(a,b)) | 250, 293.6, 600, 900, 1200, 2500<br>(default; change with `--temperatures`) |
 | JENDL | jendl-4.0 (n)<br>jendl-5.0 (n, g, s(a,b)) | 250, 293.6, 600, 900, 1200, 2500<br>(default; change with `--temperatures`) |
-| TENDL | tendl-2023 (n)<br>tendl-2025 (n) | 293.6 |
+| TENDL | tendl-2023 (n)<br>tendl-2025 (n) | 293.6<br>(default; change with `--temperatures`) |
+
+Every `generate_library` library takes `--temperatures` and `--jobs`, the number
+of NJOY processes to run at once. `--jobs` defaults to the number of CPU cores;
+fewer use less memory, which matters with many temperatures.
 
 \* `generate_library jeff-3.3` substitutes TENDL-2019 evaluations for C13 and O17,
 because the JEFF 3.3 evaluations of these nuclides have defective MF=6 data. The
