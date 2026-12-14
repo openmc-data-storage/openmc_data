@@ -317,16 +317,18 @@ from the isomeric production data in the library's own neutron files, collapsed 
 spectrum from the [IAEA CoNDERC FNS benchmark](https://nds.iaea.org/conderc/fusion/).
 
 The branching options differ in which reactions they cover, not only in the
-values. Counts below are for TENDL 2017.
+values. SFR and PWR apply the same bundled ratios whatever the library, while FNS
+ratios are made from each library's own data. Counts below are for the TENDL-2017
+chain.
 
 | Branching option | Reactions covered | Branched channels | Ratios come from |
 |-|-|-|-|
 | None | none | 0 | |
 | SFR<br>PWR | `(n,gamma)` only | 101 | [Serpent default isomeric branching ratios](https://serpent.vtt.fi/mediawiki/index.php?title=Default_isomeric_branching_ratios) |
-| FNS | 35 reaction types | 14692 | the TENDL files themselves |
+| FNS | 35 reaction types | 14692 | the isomeric production data (MF=8, 9 and 10) in the chain's own neutron library, here TENDL-2017 |
 
 The reactor options only ever split capture. For a fusion spectrum the threshold
-reactions matter most, and in the FNS chains `(n,gamma)` is only the fourth
+reactions matter most, and in the TENDL FNS chains `(n,gamma)` is only the fourth
 largest group behind `(n,na)`, `(n,3He)` and `(n,2n)`, so SFR and PWR leave out
 most of what an activation calculation needs.
 
