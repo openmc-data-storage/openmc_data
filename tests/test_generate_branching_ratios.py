@@ -130,3 +130,21 @@ def test_fluxes_file_matches_pypact(module, tmp_path):
     pp.from_file(reference, str(tmp_path / "fluxes"))
     assert np.array_equal(values, reference.values)
     assert np.array_equal(boundaries, reference.boundaries)
+
+
+def test_workers_start_without_the_command_line(module):
+    # worker processes are started fresh rather than forked on Python 3.14 and
+    # on macOS and Windows, so init_worker must not need the parsed arguments
+    import multiprocessing
+    import os
+    from concurrent.futures import ProcessPoolExecutor
+
+    import numpy as np
+
+    assert module.args is None
+    context = multiprocessing.get_context("spawn")
+    with ProcessPoolExecutor(
+        max_workers=1, mp_context=context, initializer=module.init_worker,
+        initargs=(np.array([1.0]), np.array([1.0]), None, None, None, 294.0),
+    ) as executor:
+        assert executor.submit(os.getpid).result() > 0
