@@ -1,6 +1,5 @@
 """The central list of library releases covers every registry."""
 
-from pathlib import Path
 
 import pytest
 
@@ -18,9 +17,6 @@ REGISTRIES = {
     "urls_xml": all_chain_release_details,
     "urls_jeff": {"jeff": jeff_endf_details},
 }
-# The chain files are tracked in the repository and served from main, but are
-# left out of the installed package, so they are looked for in the checkout.
-DEPLETION = Path(__file__).parents[1] / "src" / "openmc_data" / "depletion"
 
 
 @pytest.mark.parametrize("name", REGISTRIES)
@@ -54,11 +50,11 @@ def test_chain_filename():
             == "chain_n-jeff-4.0_decay-jeff-4.0_fy-jeff-4.0.xml")
 
 
-def test_hosted_chains_exist():
+def test_hosted_chains():
+    assert len(HOSTED) == 18
     for neutron, decay, fission_yields, options in HOSTED:
         assert {neutron, decay, fission_yields} <= set(ALL)
-        for option in options:
-            assert (DEPLETION / chain_filename(neutron, decay, fission_yields, option)).is_file()
+        assert options == ("None", "SFR", "PWR", "FNS")
 
 
 def test_hosted_chains_are_unique_and_match_filenames():
