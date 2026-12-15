@@ -5,6 +5,8 @@ from unittest.mock import Mock
 
 import pytest
 
+pytest.importorskip("openmc")
+
 from openmc_data import all_decay_release_details
 from openmc_data.depletion import generate_chain, generate_jeff_chain
 

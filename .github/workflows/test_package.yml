@@ -17,6 +17,26 @@ on:
 
 
 jobs:
+    # the same offline tests the publish workflow runs before uploading to
+    # PyPI, without OpenMC installed, so a test that needs OpenMC but does
+    # not skip without it is caught here rather than at release time
+    offline_tests_without_openmc:
+      runs-on: ubuntu-latest
+      steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: 3.12
+
+      - name: Run the offline tests
+        run: |
+          pip install '.[tests]'
+          python -m pytest -q -rs tests -m 'not network and not integration'
+
     run_scripts:
       runs-on: ubuntu-latest
       steps:
