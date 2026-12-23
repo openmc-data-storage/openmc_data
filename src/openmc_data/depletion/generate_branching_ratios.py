@@ -35,6 +35,7 @@ add_branching_ratios command line tool.
 import argparse
 import io
 import json
+import math
 from collections import Counter, defaultdict
 from pathlib import Path
 
@@ -124,12 +125,13 @@ parser.add_argument(
     type=Path,
     nargs="+",
     default=None,
-    help="ENDF decay sublibrary of the same library as the neutron files, as "
-    "files, multi-material tapes or directories. The MF=8 states of each "
-    "product are matched to the isomer of the decay data with the closest "
-    "excitation energy. Without it the states are numbered by ranking their "
-    "excitation energies, which mislabels an isomer when an evaluation lists a "
-    "higher isomer but not a lower one, for example Ta182_m2 from Ta181 capture",
+    help="ENDF decay sublibrary used for the chain, as files, multi-material "
+    "tapes or directories. The MF=8 states each evaluation gives a product "
+    "are paired one to one with the product's isomers in the decay data, by "
+    "excitation energy and then in order. Without it the states are numbered "
+    "by ranking their excitation energies, which mislabels an isomer when an "
+    "evaluation lists a higher isomer but not a lower one, for example "
+    "Ta182_m2 from Ta181 capture",
 )
 parser.add_argument(
     "--decay-pattern",
@@ -243,9 +245,61 @@ def read_flux():
     return boundaries, values
 
 
+# Within this many eV a state's excitation energy and an isomer's are taken to
+# be the same level
+ISOMER_ENERGY_TOLERANCE = 3000.0
+
+
+def isomeric_transition(evaluation):
+    """(Q in eV, final state RFS) of the first isomeric transition (RTYP 3) in
+    a decay evaluation's MF=8 MT=457, or None when it has none."""
+    from openmc.data.endf import get_head_record, get_list_record
+
+    if (8, 457) not in evaluation.section:
+        return None
+    section = io.StringIO(evaluation.section[(8, 457)])
+    *_, stable, _ = get_head_record(section)
+    if stable == 1:
+        return None
+    get_list_record(section)  # half-life and mean decay energies
+    items, values = get_list_record(section)
+    for i in range(items[5]):
+        rtyp, rfs, q = values[6 * i:6 * i + 3]
+        if rtyp == 3.0:
+            return q, int(rfs)
+    return None
+
+
+def isomer_energies(states):
+    """{metastable state: (excitation energy in eV or None, LIS)} of one nuclide.
+
+    ``states`` is {LISO: (ELIS, LIS, isomeric transition)} as the decay data
+    gives them. The stated ELIS is taken when it is positive. Otherwise an
+    isomer's energy is the Q of its isomeric transition plus the energy of the
+    state that transition lands on, when that is known. Without either its
+    energy is unknown (None) rather than zero or the bare Q, as an isomer at a
+    wrong energy can match a level that happens to sit there.
+    """
+    resolved = {0: 0.0}
+    out = {}
+    for liso in sorted(states):
+        if liso == 0:
+            continue
+        elis, lis, transition = states[liso]
+        if elis > 0.0:
+            energy = elis
+        elif transition and transition[0] > 0.0 and resolved.get(transition[1]) is not None:
+            energy = transition[0] + resolved[transition[1]]
+        else:
+            energy = None
+        resolved[liso] = energy
+        out[liso] = (energy, lis)
+    return out
+
+
 def decay_isomers():
-    """Return {(Z, A): {metastable state: excitation energy in eV}} from the
-    --decay files, or None when they were not given."""
+    """Return {(Z, A): {metastable state: (excitation energy in eV or None, LIS)}}
+    from the --decay files, or None when they were not given."""
     if args.decay is None:
         return None
     import openmc.data
@@ -257,47 +311,29 @@ def decay_isomers():
         else:
             paths.append(path)
 
-    isomers = defaultdict(dict)
+    states = defaultdict(dict)
     for path in paths:
         for material in openmc.data.endf.get_evaluations(path):
-            target = openmc.data.endf.as_evaluation(material).target
-            if target["isomeric_state"] > 0:
-                key = (target["atomic_number"], target["mass_number"])
-                isomers[key][target["isomeric_state"]] = target["excitation_energy"]
+            evaluation = openmc.data.endf.as_evaluation(material)
+            target = evaluation.target
+            key = (target["atomic_number"], target["mass_number"])
+            states[key][target["isomeric_state"]] = (
+                target["excitation_energy"], target["state"], isomeric_transition(evaluation)
+            )
+    isomers = {key: isomer_energies(s) for key, s in states.items()}
+    isomers = {key: value for key, value in isomers.items() if value}
     if not isomers:
         raise ValueError(f"No isomers found in the decay data {args.decay}")
-    print(f"Read excitation energies of {sum(map(len, isomers.values()))} "
-          f"isomers from the decay data")
-    return dict(isomers)
+    print(f"Read {sum(map(len, isomers.values()))} isomers from the decay data")
+    return isomers
 
 
-def isomer_targets(evaluation, mt, isomers=None):
-    """Map the ENDF final state number to a nuclide name for one MF=8 section.
-
-    The final state number (LFS) counts excited states of the product while
-    OpenMC nuclide names count metastable states, and the two are not the same.
-    TENDL only tabulates the ground state and the states that are metastable, so
-    the metastable index is found by ranking the states of each product by their
-    excitation energy (ELFS).
-
-    When ``isomers`` from the decay data are given, each excited state is
-    instead matched to the isomer of that product with the closest excitation
-    energy, as other libraries can list a higher isomer without the lower one.
-    When several states are closest to the same isomer, the nearest of them
-    takes it and the others, which the decay data has no isomer for and so the
-    chain cannot hold, are counted as the ground state. Products whose decay
-    data gives an isomer an unknown (zero) excitation energy fall back to the
-    ranking.
-
-    Returns {LFS: (nuclide name, LMF)} where LMF is the file, 9 or 10, that
-    holds the production data. Several states can map to the same nuclide.
-    """
-    from openmc.data import gnds_name
+def mf8_states(evaluation, mt):
+    """[(ZA of the product, ELFS, LMF, LFS)] of one MF=8 section."""
     from openmc.data.endf import get_cont_record, get_head_record, get_list_record
 
     section = io.StringIO(evaluation.section[(8, mt)])
     *_, number_states, no_data = get_head_record(section)
-
     states = []
     for _ in range(number_states):
         if no_data == 1:
@@ -306,6 +342,183 @@ def isomer_targets(evaluation, mt, isomers=None):
             items, _values = get_list_record(section)
         za_product, excitation, lmf, lfs = items[:4]
         states.append((int(za_product), float(excitation), int(lmf), int(lfs)))
+    return states
+
+
+def q_values(evaluation, mf, mt):
+    """Return {LFS: (QM, QI)} from an MF=9 or MF=10 section."""
+    from openmc.data.endf import get_head_record, get_tab1_record
+
+    section = io.StringIO(evaluation.section[(mf, mt)])
+    *_, number_states, _ = get_head_record(section)
+    out = {}
+    for _ in range(number_states):
+        params, _tabulated = get_tab1_record(section)
+        out[int(params[3])] = (params[0], params[1])
+    return out
+
+
+def evaluation_levels(evaluation):
+    """{ZA of the product: {LFS: excitation energy in eV or None}} over every
+    MF=8 section of a neutron evaluation.
+
+    An excited state's energy is its ELFS when that is positive and otherwise
+    QM - QI from its MF=9 or MF=10 subsection, when that is positive. IRDFF-II
+    writes ELFS = 0 for Nb93m, Nb92m, Rh103m and Ag110m, and QI as ELFS for
+    Hg199m and Pb204m, where the Q values give the energy. A level that several
+    reactions list is one level, at the lowest energy any of them states.
+    """
+    levels = defaultdict(dict)
+    for mf, mt in sorted(evaluation.section):
+        if mf != 8 or mt in (454, 457, 459):
+            continue
+        for za_product, excitation, lmf, lfs in mf8_states(evaluation, mt):
+            if za_product // 1000 <= 0 or za_product % 1000 <= 0:
+                continue
+            if lfs == 0:
+                energy = 0.0
+            elif excitation > 0.0:
+                energy = excitation
+            else:
+                energy = None
+                if (lmf, mt) in evaluation.section:
+                    qm, qi = q_values(evaluation, lmf, mt).get(lfs, (0.0, 0.0))
+                    if qm - qi > 0.0:
+                        energy = qm - qi
+            known = levels[za_product]
+            if lfs not in known:
+                known[lfs] = energy
+            elif energy is not None:
+                known[lfs] = energy if known[lfs] is None else min(known[lfs], energy)
+    return levels
+
+
+def place_levels(levels, isomers, tolerance=ISOMER_ENERGY_TOLERANCE):
+    """Place the levels one evaluation gives a product on the product's isomers.
+
+    ``levels`` is {LFS: excitation energy in eV or None}. ``isomers`` is
+    {metastable state: (excitation energy in eV or None, LIS)} from the decay
+    data, or None when it has no isomers of the product. Returns {LFS: state}
+    where the state is 0 for the ground state, the metastable state of an
+    isomer, or None for a level that no isomer is left for.
+
+    The ground state is the ground state, and a product without isomers takes
+    every level to its ground state. Otherwise each excited level is paired
+    with one isomer and no isomer with two levels. Of the ways to pair them,
+    the one taken is, in turn, the one
+
+    1. pairing most levels with an isomer whose energy is within ``tolerance``
+       of the level's own, since an energy that matches says which state a
+       level is;
+    2. pairing the most levels: a level and an isomer far apart are still one
+       state when the two level schemes disagree on its energy, as they do by
+       hundreds of keV for Ir194's 171 d isomer;
+    3. with the least energy between each level and its isomer, an energy that
+       is not known lying anywhere between its neighbours' energies;
+    4. keeping the order, a higher level on a higher isomer: two level schemes
+       agree on the order of a nuclide's isomers more often than on their
+       energies (TENDL-2017 has In118's at 60 and 200 keV where the UKAEA 2012
+       decay data has them at 100 and 140 keV);
+    5. pairing most levels with the isomer whose level index (LIS) is the
+       level's own number, which counts only when nothing else can tell.
+
+    A level left over when every isomer is paired goes to the ground state when
+    it is more than ``tolerance`` below every isomer, as it can only cascade
+    there. Otherwise no isomer is left for it and its state is None. Every
+    pairing is weighed, which is cheap: no evaluation gives one product more
+    than three excited levels, and no decay library gives a nuclide more than
+    three isomers.
+    """
+    placed = {lfs: 0 for lfs in levels if lfs == 0}
+    metastable = sorted((m, value) for m, value in (isomers or {}).items() if m > 0)
+    excited = sorted((lfs, energy) for lfs, energy in levels.items() if lfs > 0)
+    if not metastable:
+        placed.update({lfs: 0 for lfs, _energy in excited})
+        return placed
+
+    def span(energies, i):
+        # an energy that is not known lies between its neighbours' energies
+        if energies[i] is not None:
+            return energies[i], energies[i]
+        low = max((e for e in energies[:i] if e is not None), default=0.0)
+        high = min((e for e in energies[i + 1:] if e is not None), default=math.inf)
+        return low, high
+
+    isomer_energy = [value[0] for _m, value in metastable]
+    isomer_span = [span(isomer_energy, j) for j in range(len(metastable))]
+    level_energy = [energy for _lfs, energy in excited]
+    level_span = [span(level_energy, i) for i in range(len(excited))]
+    by_energy = sorted(range(len(excited)), key=lambda i: (level_span[i][0], excited[i][0]))
+    rank = {i: r for r, i in enumerate(by_energy)}
+
+    def close(i, j):
+        e, s = level_energy[i], isomer_energy[j]
+        return e is not None and s is not None and abs(e - s) <= tolerance
+
+    def gap(i, j):
+        # to the nearest eV, so energies that differ by rounding tie
+        (low, high), (isomer_low, isomer_high) = level_span[i], isomer_span[j]
+        return math.floor(max(isomer_low - high, low - isomer_high, 0.0) + 0.5)
+
+    def score(pairing):
+        pairs = [(i, j) for i, j in enumerate(pairing) if j is not None]
+        crossings = sum(1 for i1, j1 in pairs for i2, j2 in pairs
+                        if rank[i1] < rank[i2] and j1 > j2)
+        return (
+            -sum(close(i, j) for i, j in pairs),
+            -len(pairs),
+            sum(gap(i, j) for i, j in pairs),
+            crossings,
+            -sum(metastable[j][1][1] == excited[i][0] for i, j in pairs),
+        )
+
+    # every pairing, each level to one free isomer or to none, and of equal
+    # scores the first found, which leaves a level on the lowest isomer it can
+    def pairings(i, used):
+        if i == len(excited):
+            yield ()
+            return
+        for j in range(len(metastable)):
+            if j not in used:
+                for rest in pairings(i + 1, used | {j}):
+                    yield (j, *rest)
+        for rest in pairings(i + 1, used):
+            yield (None, *rest)
+
+    best = min(pairings(0, frozenset()), key=score)
+    lowest = min(low for low, _high in isomer_span)
+    for i, (lfs, energy) in enumerate(excited):
+        if best[i] is not None:
+            placed[lfs] = metastable[best[i]][0]
+        elif energy is not None and energy < lowest - tolerance:
+            placed[lfs] = 0
+        else:
+            placed[lfs] = None
+    return placed
+
+
+def isomer_targets(evaluation, mt, isomers=None, unplaced=None):
+    """Map the ENDF final state number to a nuclide name for one MF=8 section.
+
+    The final state number (LFS) counts excited states of the product while
+    OpenMC nuclide names count metastable states, and the two are not the same.
+    TENDL only tabulates the ground state and the states that are metastable,
+    so without ``isomers`` the metastable index is found by ranking the states
+    of each product by their excitation energy (ELFS).
+
+    With ``isomers`` from the decay data, the levels the evaluation gives each
+    product, across all its reactions, are placed on the product's isomers by
+    place_levels: one level to one isomer, by energy and then in order. A level
+    no isomer is left for is counted as the ground state, as the chain has no
+    nuclide for it, and is added to ``unplaced`` as (ZA, LFS, energy) when that
+    list is given.
+
+    Returns {LFS: (nuclide name, LMF)} where LMF is the file, 9 or 10, that
+    holds the production data. Several states can map to the same nuclide.
+    """
+    from openmc.data import gnds_name
+
+    states = mf8_states(evaluation, mt)
 
     # the final state numbers index into the MF=9 or MF=10 subsections so they
     # have to be unique for the mapping to be unambiguous
@@ -313,35 +526,31 @@ def isomer_targets(evaluation, mt, isomers=None):
     if len(set(final_states)) != len(final_states):
         return {}
 
+    levels = evaluation_levels(evaluation) if isomers is not None else None
     targets = {}
     for za_product in {state[0] for state in states}:
         product_states = sorted(
             (state for state in states if state[0] == za_product), key=lambda s: s[1]
         )
         z, a = divmod(za_product, 1000)
-        known = (isomers or {}).get((z, a))
-        if known and any(energy <= 0.0 for energy in known.values()):
-            # decay files give an excitation energy of zero when it is not
-            # known, which cannot be matched against
-            known = None
+        if levels is not None and z > 0 and a > 0:
+            placed = place_levels(levels[za_product], isomers.get((z, a)))
+            for _za, _excitation, lmf, lfs in product_states:
+                state = placed[lfs]
+                if state is None:
+                    if unplaced is not None:
+                        unplaced.append((za_product, lfs, levels[za_product][lfs]))
+                    state = 0
+                targets[lfs] = (gnds_name(z, a, state), lmf)
+            continue
         metastable = 0
-        claims = {}
         for _za, excitation, lmf, lfs in product_states:
             if excitation <= 0.0:
                 state = 0
-            elif known:
-                state = min(known, key=lambda m: abs(known[m] - excitation))
-                claims.setdefault(state, []).append((abs(known[state] - excitation), lfs))
             else:
                 metastable += 1
                 state = metastable
             targets[lfs] = (gnds_name(z, a, state), lmf)
-        # TENDL can list a metastable state that the decay data does not have,
-        # such as Tb156 at 200.1 keV next to the 88.4 keV Tb156_m2, and both
-        # are closest to the same isomer
-        for claimants in claims.values():
-            for _distance, lfs in sorted(claimants)[1:]:
-                targets[lfs] = (gnds_name(z, a, 0), targets[lfs][1])
     return targets
 
 
@@ -477,6 +686,7 @@ def process_file(path):
     Returns (ratios, skipped) where ratios is {reaction: {target: ratio}} for
     this file's nuclide and skipped is a list of (reason, description).
     """
+    from openmc.data import gnds_name
     from openmc.data.endf import Evaluation
 
     midpoints = _state["midpoints"]
@@ -497,7 +707,14 @@ def process_file(path):
         if mf != 8 or mt not in mt_to_reaction:
             continue
         reaction = mt_to_reaction[mt]
-        targets = isomer_targets(evaluation, mt, _state["isomers"])
+        unplaced = []
+        targets = isomer_targets(evaluation, mt, _state["isomers"], unplaced)
+        for za_product, lfs, energy in unplaced:
+            at = "of unknown energy" if energy is None else f"at {energy / 1e3:.1f} keV"
+            skipped.append((
+                "level with no isomer left for it, counted as the ground state",
+                f"{parent} {reaction} level {lfs} {at} ({gnds_name(*divmod(za_product, 1000), 0)})",
+            ))
 
         # only reactions that make more than one state of a product branch
         if len({name for name, _lmf in targets.values()}) < 2:
@@ -634,7 +851,7 @@ def main(argv=None):
         print(f"  {reaction:12s} {len(branching_ratios[reaction]):5d} nuclides")
 
     if skipped:
-        print("\nSkipped channels")
+        print("\nSkipped channels, and levels counted as the ground state")
         for reason, count in skipped.most_common():
             examples = ", ".join(skipped_detail[reason][:4])
             more = "" if count <= 4 else f", and {count - 4} more"
