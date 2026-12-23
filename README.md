@@ -382,15 +382,27 @@ generate_chain tendl-2017 --decay-data jeff-4.0 --fission-yields jeff-4.0 -b fns
 
 The MF=8 section lists the excited states of each product by excitation energy
 but not by isomer number. Pass the decay sublibrary used for the chain with
-`--decay` so that each state is matched to the isomer with the closest
-excitation energy. Without it the states are numbered in order of energy, which
-mislabels an isomer whenever an evaluation lists a higher isomer without the
-lower one. JEFF-4.0 Ta181 capture, for example, only lists the 519.6 keV
-Ta182_m2 state, which ranking calls Ta182_m1. When an evaluation lists a
-metastable state that the decay data has no isomer for, such as the 200.1 keV
-Tb156 state in TENDL next to the 88.4 keV Tb156_m2, the isomer goes to the
-nearest state and the other is counted as the ground state, as the chain has no
-nuclide for it.
+`--decay` so that the states are matched to its isomers. Without it the states
+are numbered in order of energy, which mislabels an isomer whenever an
+evaluation lists a higher isomer without the lower one. JEFF-4.0 Ta181 capture,
+for example, only lists the 519.6 keV Ta182_m2 state, which ranking calls
+Ta182_m1.
+
+With `--decay`, the states an evaluation gives each product, across all its
+reactions, are paired one to one with the product's isomers. An energy within
+3 keV of an isomer's decides first. The other states still take the isomers
+left, as the neutron and decay libraries can disagree on an isomer's energy by
+hundreds of keV, choosing the pairing with the least energy between each state
+and its isomer and keeping their order. TENDL-2025, for example, lists Tb156
+states at 88.4 and 200.1 keV, which are Tb156_m2 and the 24.4 h Tb156_m1 that
+the ENDF/B-VIII.1 decay data puts at 69.6 keV. An isomer whose decay file gives
+no excitation energy takes it from its isomeric transition, or lies anywhere
+between its neighbours, and a state with no excitation energy in MF=8 takes
+QM - QI from MF=9 or MF=10, as IRDFF-II needs. A product without isomers in the
+decay data is the ground state. A state left over once every isomer is taken
+goes to the ground state, as the chain has no nuclide for it, and those above an
+isomer are listed in the output, as they may be an isomer the decay data does
+not have.
 
 Most reactions store their isomeric production as cross sections in MF=10 and
 need no other data. The remainder store multiplicities in MF=9 which have to be
